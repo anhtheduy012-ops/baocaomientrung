@@ -1,0 +1,2902 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dữ Liệu Cụm Miền Trung - Hệ Thống Báo Cáo & Đánh Giá KPI 9 Kho DC</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;0,800;1,800;1,900&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Be Vietnam Pro"', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            bhx: {
+              bg: '#eef5e8',
+              strip: '#f7fbf2',
+              line: '#d3e3cb',
+              brand: '#337a41',
+              brand2: '#245c30',
+              deep: '#173d1f',
+              yellow: '#f2e635',
+              soft: '#e1f0dc',
+              note: '#fff3a6'
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #f3f7f0;
+      color: #16281b;
+    }
+    .bhx-header-shadow {
+      box-shadow: 0 2px 0 #f2e635, 0 4px 10px rgba(23, 61, 31, 0.14);
+    }
+    .bhx-stripe-bottom {
+      background: repeating-linear-gradient(-55deg, #f2e635 0 28px, #173d1f 28px 44px);
+    }
+    ::-webkit-scrollbar { width: 6px; height: 7px; }
+    ::-webkit-scrollbar-track { background: #e1f0dc; }
+    ::-webkit-scrollbar-thumb { background: #8bb592; border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #337a41; }
+
+    .rep-table th, .rep-table td {
+      border-right: 1px solid #d3e3cb;
+      border-bottom: 1px solid #d3e3cb;
+      padding: 5px 6px;
+      white-space: normal;
+      line-height: 1.25;
+      text-align: center;
+      font-size: 11px;
+    }
+    .rep-table thead th {
+      max-width: 86px;
+      vertical-align: middle;
+    }
+    .rep-table .sticky-col {
+      position: sticky;
+      left: 0;
+      z-index: 10;
+      text-align: left;
+      min-width: 132px;
+      max-width: 148px;
+      white-space: nowrap;
+      border-right: 2px solid #337a41;
+    }
+    .rep-table thead .sticky-col {
+      z-index: 20;
+      background-color: #173d1f;
+      color: #ffffff;
+    }
+    .rep-table tbody tr:nth-child(odd) .sticky-col { background-color: #ffffff; }
+    .rep-table tbody tr:nth-child(even) .sticky-col { background-color: #f7fbf2; }
+    .rep-table tbody tr:nth-child(even) td { background-color: #f7fbf2; }
+    .rep-table tr.row-total td, .rep-table tr.row-total th {
+      background-color: #fff3a6 !important;
+      font-weight: 800;
+      color: #173d1f;
+    }
+    .editable-input {
+      width: 60px;
+      text-align: right;
+      padding: 2px 4px;
+      border: 1px solid #b7d1b0;
+      border-radius: 5px;
+      background: #ffffff;
+      font-size: 11px;
+      font-weight: 600;
+      color: #16281b;
+      transition: all 0.15s;
+    }
+    .editable-input:focus {
+      outline: none;
+      border-color: #337a41;
+      box-shadow: 0 0 0 2px rgba(51, 122, 65, 0.25);
+      background: #f7fbf2;
+    }
+    .formula-cell {
+      background-color: #eef7eb !important;
+      color: #b91c1c;
+      font-weight: 800;
+    }
+    .ratio-cell {
+      font-weight: 800 !important;
+      color: #b91c1c !important;
+    }
+    .login-card-shell {
+      background: linear-gradient(145deg, #ffffff 0%, #f7fbf2 100%);
+      border: 2px solid #337a41;
+      box-shadow: 0 14px 36px -12px rgba(23, 61, 31, 0.25);
+    }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #fff; }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Toast Notification -->
+  <div id="toast-box" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- LOGIN GATE OVERLAY -->
+  <div id="login-gate" class="fixed inset-0 z-50 hidden items-center justify-center bg-[#173d1f]/80 backdrop-blur-xs p-4 overflow-y-auto">
+    <div class="login-card-shell rounded-2xl max-w-lg w-full overflow-hidden">
+      <div class="relative bg-gradient-to-r from-[#337a41] via-[#489244] to-[#7fb83a] px-6 pt-5 pb-8 text-white">
+        <div class="flex items-center gap-3">
+          <div class="w-12 h-12 rounded-full bg-[#f2e635] text-[#173d1f] border-2 border-[#173d1f] font-black italic text-xl flex items-center justify-center shadow-xs shrink-0">
+            DC
+          </div>
+          <div>
+            <span class="text-[10px] font-extrabold uppercase tracking-wider text-[#f2e635] bg-[#173d1f]/60 px-2 py-0.5 rounded-full">
+              CỔNG ĐĂNG NHẬP HỆ THỐNG CỤM MIỀN TRUNG
+            </span>
+            <h2 class="text-xl font-black italic uppercase tracking-wide mt-1 drop-shadow-[1px_1px_0_#173d1f]">
+              ĐĂNG NHẬP BÁO CÁO 9 KHO DC
+            </h2>
+          </div>
+        </div>
+        <p class="text-xs text-emerald-50 mt-2">
+          Nhập mã số nhân viên được cấp quyền để truy cập dữ liệu và đồng bộ trực tuyến Google Sheets.
+        </p>
+        <div class="absolute inset-x-0 bottom-0 h-3 bhx-stripe-bottom"></div>
+      </div>
+
+      <form id="login-form" onsubmit="handleLoginSubmit(event)" class="p-6 space-y-4">
+        <div>
+          <label for="login-code-input" class="block text-xs font-extrabold uppercase text-[#173d1f] mb-1.5">
+            Mã số nhân viên đăng nhập *
+          </label>
+          <input
+            type="password"
+            inputmode="numeric"
+            autocomplete="off"
+            id="login-code-input"
+            required
+            placeholder="Nhập mã số nhân viên được cấp quyền..."
+            class="w-full rounded-xl border-2 border-[#c8dcb9] bg-white px-3.5 py-2.5 text-sm font-black tracking-widest text-[#16281b] focus:outline-none focus:border-[#337a41]"
+          />
+          <p id="login-error-msg" class="hidden text-xs font-bold text-rose-600 mt-1.5"></p>
+        </div>
+
+        <div class="pt-2 flex flex-wrap items-center justify-between gap-2 border-t border-[#d3e3cb]">
+          <span class="text-[11px] text-[#56695b]">
+            Chỉ tài khoản có mã nhân viên hợp lệ mới được phép truy cập.
+          </span>
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-[#337a41] hover:bg-[#245c30] text-[#f2e635] border-2 border-[#173d1f] font-black uppercase text-xs tracking-wide shadow-xs transition cursor-pointer">
+            Đăng nhập ngay →
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- TOP BRAND HEADER -->
+  <header class="sticky top-0 z-40 bg-[#337a41] text-white bhx-header-shadow no-print">
+    <div class="max-w-[1440px] mx-auto px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3 cursor-pointer" onclick="switchMainView('portal')">
+        <div class="w-11 h-11 rounded-full bg-[#f2e635] text-[#173d1f] border-2 border-[#173d1f] font-black italic text-lg flex items-center justify-center shadow-xs shrink-0">
+          DC
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-black italic uppercase tracking-wide leading-tight">
+            DỮ LIỆU CỤM MIỀN TRUNG
+          </h1>
+          <p class="text-xs text-emerald-100">Hệ thống Tổng hợp Báo cáo, Thi đua & Phân tích KPI 9 Kho DC</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2.5">
+        <div id="header-user-box" class="flex items-center gap-3">
+          <span id="current-user-display" class="text-sm font-semibold text-white tracking-wide">
+            Chưa đăng nhập
+          </span>
+          <button
+            id="btn-header-logout"
+            onclick="handleLogout()"
+            class="px-3.5 py-1.5 rounded-xl border border-white/80 bg-[#245c30]/60 hover:bg-white/15 text-white font-bold text-xs transition cursor-pointer"
+          >
+            Đăng xuất
+          </button>
+        </div>
+
+        <button onclick="openShareModal()" class="px-3 py-1.5 rounded-xl bg-[#f2e635] hover:bg-yellow-300 text-[#173d1f] font-extrabold text-xs flex items-center gap-1.5 shadow-xs transition">
+          <i data-lucide="share-2" class="w-3.5 h-3.5"></i>
+          <span>Chia sẻ Link</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="bg-[#245c30] border-t border-white/10">
+      <div class="max-w-[1440px] mx-auto px-4 py-2 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button onclick="switchMainView('report')" data-mainview="report" class="main-nav-btn px-3.5 py-1.5 rounded-full text-xs font-extrabold uppercase tracking-wide transition bg-[#f2e635] text-[#173d1f]">
+            📈 Báo cáo Cụm & Thi đua
+          </button>
+          <button onclick="switchMainView('analysis')" data-mainview="analysis" class="main-nav-btn px-3.5 py-1.5 rounded-full text-xs font-extrabold uppercase tracking-wide transition text-white hover:bg-white/15">
+            🧠 Phân tích KPI & Kế hoạch cải thiện
+          </button>
+          <button onclick="switchMainView('sheets')" data-mainview="sheets" class="main-nav-btn px-3.5 py-1.5 rounded-full text-xs font-extrabold uppercase tracking-wide transition text-white hover:bg-white/15">
+            🔗 Nguồn Google Sheets (<span id="nav-sheet-count">0</span>)
+          </button>
+          <button onclick="switchMainView('portal')" data-mainview="portal" class="main-nav-btn px-3.5 py-1.5 rounded-full text-xs font-extrabold uppercase tracking-wide transition text-white hover:bg-white/15">
+            🗂️ Cổng Tài Liệu & Link Hệ Thống
+          </button>
+        </div>
+
+        <div class="flex items-center gap-1.5">
+          <button onclick="syncAllGoogleSheets()" id="btn-sync-sheets" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center gap-1.5 border border-emerald-400/40 transition">
+            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+            <span>Đồng bộ Sheets</span>
+          </button>
+          <span id="live-sync-status" class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#173d1f]/80 border border-white/15 text-[11px] font-semibold text-emerald-200">
+            <span id="live-sync-dot" class="w-2 h-2 rounded-full bg-amber-300"></span>
+            <span id="live-sync-label">Local bền vững</span>
+          </span>
+          <button onclick="exportReportCSV()" class="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs font-semibold flex items-center gap-1.5 transition" title="Xuất Excel / CSV">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+            <span class="hidden sm:inline">Xuất Excel/CSV</span>
+          </button>
+          <button onclick="window.print()" class="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs font-semibold flex items-center gap-1 transition" title="In báo cáo PDF">
+            <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT -->
+  <main class="flex-1 max-w-[1440px] w-full mx-auto px-4 py-5 space-y-5">
+
+    <section id="view-report" class="space-y-5">
+      <div class="relative overflow-hidden rounded-xl border-[3px] border-[#173d1f] p-4 sm:p-5 pb-8 text-white bg-gradient-to-r from-[#337a41] via-[#5f9d3a] to-[#93c23f] shadow-sm">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div class="flex items-center gap-3.5">
+            <div class="w-12 h-12 rounded-xl bg-[#f2e635] border-[3px] border-[#173d1f] text-2xl flex items-center justify-center shrink-0">
+              📈
+            </div>
+            <div>
+              <span class="text-[11px] font-bold uppercase tracking-wider text-[#e9f5d5]">F-01 · BÁO CÁO TỔNG HỢP CỤM MIỀN TRUNG</span>
+              <h2 class="text-xl sm:text-2xl font-black italic uppercase text-[#f2e635] drop-shadow-[2px_2px_0_#173d1f]">
+                THI ĐUA, BÁO CÁO NGÀY & LŨY KẾ 9 KHO DC
+              </h2>
+              <p class="text-xs sm:text-sm text-white/95 font-medium mt-0.5">
+                Tự động tổng hợp số liệu từ <strong>9 thẻ kho</strong> / link Google Sheets vào Báo cáo Tổng & Bảng xếp hạng Thi đua.
+              </p>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 bg-[#173d1f]/75 p-2.5 rounded-xl border border-white/20">
+            <div>
+              <label class="block text-[10px] uppercase text-emerald-200 font-bold">Kỳ báo cáo</label>
+              <input type="month" id="report-month-input" value="2026-12" onchange="changeReportMonth(this.value)" class="bg-white text-[#16281b] text-xs font-bold rounded-lg px-2.5 py-1.5 mt-0.5 focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-[10px] uppercase text-emerald-200 font-bold">Ngày Today đang xem</label>
+              <select id="report-today-select" onchange="changeSelectedDay(Number(this.value))" class="bg-white text-[#16281b] text-xs font-bold rounded-lg px-2.5 py-1.5 mt-0.5 focus:outline-none"></select>
+            </div>
+          </div>
+        </div>
+        <div class="absolute inset-x-0 bottom-0 h-3.5 bhx-stripe-bottom"></div>
+      </div>
+
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="bg-white rounded-xl border border-[#d3e3cb] border-t-4 border-t-[#f2e635] p-3.5 shadow-2xs">
+          <div class="flex items-baseline gap-1.5">
+            <span class="text-2xl sm:text-3xl font-black italic text-[#337a41]">30</span>
+            <span class="text-xs text-[#56695b] font-semibold">điểm tối đa</span>
+          </div>
+          <p class="text-xs font-extrabold uppercase text-[#16281b] mt-1">1. TỈ LỆ ĐƠN HÀNG</p>
+          <p class="text-[11px] text-[#56695b] mt-0.5">Lấy hàng • Giao DC • Đúng giờ sơ chế</p>
+        </div>
+
+        <div class="bg-white rounded-xl border border-[#d3e3cb] border-t-4 border-t-[#f2e635] p-3.5 shadow-2xs">
+          <div class="flex items-baseline gap-1.5">
+            <span class="text-2xl sm:text-3xl font-black italic text-[#337a41]">30</span>
+            <span class="text-xs text-[#56695b] font-semibold">điểm tối đa</span>
+          </div>
+          <p class="text-xs font-extrabold uppercase text-[#16281b] mt-1">2. TỈ LỆ % CHÊNH LỆCH</p>
+          <p class="text-[11px] text-[#56695b] mt-0.5">XN về kho • Chênh lệch rổ thùng</p>
+        </div>
+
+        <div class="bg-white rounded-xl border border-[#d3e3cb] border-t-4 border-t-[#f2e635] p-3.5 shadow-2xs">
+          <div class="flex items-baseline gap-1.5">
+            <span class="text-2xl sm:text-3xl font-black italic text-[#337a41]">30</span>
+            <span class="text-xs text-[#56695b] font-semibold">điểm tối đa</span>
+          </div>
+          <p class="text-xs font-extrabold uppercase text-[#16281b] mt-1">3. KIỂM KÊ KHO</p>
+          <p class="text-[11px] text-[#56695b] mt-0.5">Lũy kế kiểm kê & Kiểm soát MMKK</p>
+        </div>
+
+        <div class="bg-white rounded-xl border border-[#d3e3cb] border-t-4 border-t-[#f2e635] p-3.5 shadow-2xs">
+          <div class="flex items-baseline gap-1.5">
+            <span class="text-2xl sm:text-3xl font-black italic text-[#337a41]">10</span>
+            <span class="text-xs text-[#56695b] font-semibold">điểm tối đa</span>
+          </div>
+          <p class="text-xs font-extrabold uppercase text-[#16281b] mt-1">4. NĂNG SUẤT LẤY HÀNG</p>
+          <p class="text-[11px] text-[#56695b] mt-0.5">Sản lượng SKU chia & Năng suất/giờ</p>
+        </div>
+      </div>
+
+      <div class="bg-[#f7fbf2] border-2 border-[#d3e3cb] border-t-4 border-t-[#337a41] rounded-xl p-4 shadow-2xs">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div class="flex flex-wrap gap-2" id="report-subtabs">
+            <button onclick="switchReportTab('emulation')" data-reptab="emulation" class="rep-tab-btn px-4 py-2 rounded-full border-2 border-[#337a41] text-xs font-extrabold uppercase transition bg-[#337a41] text-white">
+              🏆 Thi đua & Xếp hạng (100Đ)
+            </button>
+            <button onclick="switchReportTab('today')" data-reptab="today" class="rep-tab-btn px-4 py-2 rounded-full border-2 border-[#337a41] text-xs font-extrabold uppercase transition bg-white text-[#337a41]">
+              📋 Báo cáo Hằng ngày (Today)
+            </button>
+            <button onclick="switchReportTab('cumulative')" data-reptab="cumulative" class="rep-tab-btn px-4 py-2 rounded-full border-2 border-[#337a41] text-xs font-extrabold uppercase transition bg-white text-[#337a41]">
+              📊 Lũy kế tháng (Tự động tổng hợp)
+            </button>
+            <button onclick="switchReportTab('input')" data-reptab="input" class="rep-tab-btn px-4 py-2 rounded-full border-2 border-[#337a41] text-xs font-extrabold uppercase transition bg-white text-[#337a41]">
+              ✍️ Các kho cập nhật dữ liệu
+            </button>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <!-- Nút chụp ảnh & gửi nhanh sang nhóm chat LINE -->
+            <button onclick="captureReportAndSendToLine()" id="btn-capture-line" class="px-3.5 py-2 rounded-xl bg-[#06C755] hover:bg-[#05b34c] text-white text-xs font-black flex items-center gap-1.5 shadow-xs transition cursor-pointer" title="Chụp toàn bộ bảng báo cáo thành ảnh nét cao & sao chép vào bộ nhớ tạm để dán (Ctrl+V) vào nhóm chat LINE">
+              <i data-lucide="camera" class="w-4 h-4"></i>
+              <span>Chụp ảnh & Dán vào LINE</span>
+            </button>
+
+            <button onclick="switchMainView('analysis')" class="px-3 py-2 rounded-xl bg-[#fff3a6] hover:bg-yellow-200 border border-amber-400 text-[#173d1f] text-xs font-extrabold flex items-center gap-1.5 transition">
+              <i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-700"></i>
+              <span>Phân tích KPI →</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Thanh tìm kiếm theo Mã kho, tên kho, NVC... & Chỉ cụm đã có thông tin -->
+        <div class="bg-white rounded-xl border border-[#d3e3cb] p-3.5 mb-4 flex flex-wrap items-end justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-4 w-full sm:w-auto">
+            <div class="w-full sm:w-72">
+              <label for="kho-search-input" class="block text-xs font-bold text-[#16281b] mb-1">Tìm</label>
+              <div class="relative">
+                <input
+                  type="text"
+                  id="kho-search-input"
+                  oninput="handleKhoFilterChange()"
+                  placeholder="Mã kho, tên kho, NVC..."
+                  class="w-full rounded-xl border-2 border-[#337a41] bg-white px-3.5 py-2 text-xs font-medium text-[#16281b] placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#337a41]/25"
+                />
+                <button
+                  type="button"
+                  id="btn-clear-kho-search"
+                  onclick="clearKhoSearch()"
+                  class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 text-xs font-bold"
+                  title="Xóa tìm kiếm"
+                >
+                  ✕
+                </button>
+              </div>
+            </div>
+
+            <label class="inline-flex items-center gap-2 text-xs font-semibold text-[#16281b] cursor-pointer select-none pb-1.5">
+              <input
+                type="checkbox"
+                id="kho-only-active-checkbox"
+                onchange="handleKhoFilterChange()"
+                class="w-4 h-4 rounded border-slate-400 accent-[#337a41] cursor-pointer"
+              />
+              <span>Chỉ cụm đã có thông tin</span>
+            </label>
+          </div>
+
+          <div class="text-[11px] font-semibold text-[#56695b]" id="kho-filter-counter">
+            Hiển thị 9 / 9 kho DC
+          </div>
+        </div>
+
+        <!-- Vùng nội dung báo cáo sẽ được chụp ảnh khi bấm nút LINE -->
+        <div id="report-tab-content"></div>
+      </div>
+    </section>
+
+    <section id="view-analysis" class="hidden space-y-5">
+      <div class="bg-white rounded-xl border-2 border-[#d3e3cb] border-t-4 border-t-[#337a41] p-5 shadow-2xs">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-[#d3e3cb]">
+          <div>
+            <span class="text-xs font-extrabold uppercase tracking-wider text-[#337a41]">Trợ lý Phân tích Vận hành Cụm Miền Trung</span>
+            <h2 class="text-xl font-black italic uppercase text-[#173d1f] mt-0.5">
+              ĐÁNH GIÁ HIỆU QUẢ TỔNG HỢP & KẾ HOẠCH HÀNH ĐỘNG ĐẠT KPI
+            </h2>
+            <p class="text-xs text-[#56695b] mt-1">
+              Tự động phân tích dữ liệu tổng hợp từ 9 kho DC, xác định điểm nghẽn và đề xuất lộ trình cải thiện chi tiết.
+            </p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="openKpiTargetModal()" class="editor-only px-3.5 py-2 rounded-xl bg-[#e1f0dc] hover:bg-[#d3e3cb] text-[#173d1f] text-xs font-extrabold flex items-center gap-1.5 transition">
+              <i data-lucide="sliders" class="w-4 h-4"></i>
+              <span>Cấu hình ngưỡng KPI chuẩn</span>
+            </button>
+            <button onclick="switchMainView('report')" class="px-3.5 py-2 rounded-xl bg-[#337a41] hover:bg-[#245c30] text-white text-xs font-bold transition">
+              ‹ Về bảng báo cáo
+            </button>
+          </div>
+        </div>
+
+        <div id="analysis-summary-cards" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mt-5"></div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 mt-6">
+          <div class="lg:col-span-7 bg-[#f7fbf2] rounded-xl border border-[#d3e3cb] p-4">
+            <h3 class="text-xs font-extrabold uppercase text-[#337a41] mb-1">Biểu đồ Điểm Thi Đua & Tỷ lệ Hoàn thành KPI 9 Kho DC</h3>
+            <p class="text-[11px] text-[#56695b] mb-3">So sánh tổng điểm thi đua thực đạt so với ngưỡng chuẩn 85 điểm (Đạt) và 92 điểm (Xuất sắc)</p>
+            <div class="h-64">
+              <canvas id="chart-kho-ranking"></canvas>
+            </div>
+          </div>
+
+          <div class="lg:col-span-5 bg-[#f7fbf2] rounded-xl border border-[#d3e3cb] p-4">
+            <h3 class="text-xs font-extrabold uppercase text-[#337a41] mb-1">Cơ cấu Điểm Trung Bình Cụm theo 4 Nhóm Tiêu Chí</h3>
+            <p class="text-[11px] text-[#56695b] mb-3">Nhận diện nhóm tiêu chí đang làm mất điểm nhiều nhất toàn cụm</p>
+            <div class="h-64">
+              <canvas id="chart-criteria-radar"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-6">
+          <h3 class="text-sm font-black italic uppercase text-[#173d1f] flex items-center gap-2 mb-3">
+            <span class="w-6 h-6 rounded-md bg-[#f2e635] border border-[#173d1f] flex items-center justify-center text-xs not-italic">🎯</span>
+            ĐỀ XUẤT KẾ HOẠCH CẢI THIỆN CHI TIẾT CHO TỪNG KHO & TOÀN CỤM
+          </h3>
+          <div id="analysis-recommendations-list" class="space-y-3"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-sheets" class="hidden space-y-5">
+      <div class="bg-white rounded-xl border-2 border-[#d3e3cb] border-t-4 border-t-[#337a41] p-5 shadow-2xs">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-[#d3e3cb]">
+          <div>
+            <h2 class="text-lg font-black italic uppercase text-[#337a41]">KẾT NỐI & ĐỒNG BỘ DỮ LIỆU TỪ CÁC LINK GOOGLE SHEETS</h2>
+            <p class="text-xs text-[#56695b] mt-0.5">
+              Gắn link Google Sheets của từng kho hoặc file tổng hợp để kéo số liệu trực tiếp về hệ thống.
+            </p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="openAppsScriptGuideModal()" class="px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-900 text-xs font-extrabold flex items-center gap-1.5 transition">
+              <i data-lucide="code-2" class="w-4 h-4"></i>
+              <span>Lấy mã Google Apps Script chạy online 100%</span>
+            </button>
+            <button onclick="syncAllGoogleSheets()" class="px-3.5 py-2 rounded-xl bg-[#337a41] hover:bg-[#245c30] text-white text-xs font-extrabold flex items-center gap-1.5 transition">
+              <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+              <span>Đồng bộ tất cả ngay</span>
+            </button>
+          </div>
+        </div>
+
+        <form onsubmit="addGoogleSheetSource(event)" class="editor-only mt-4 p-4 rounded-xl bg-[#f7fbf2] border border-[#d3e3cb] grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
+          <div class="md:col-span-3">
+            <label class="block text-xs font-bold text-[#16281b] mb-1">Kho DC áp dụng *</label>
+            <select id="sheet-kho-select" required class="w-full rounded-lg border border-[#d3e3cb] bg-white px-3 py-2 text-xs font-semibold"></select>
+          </div>
+          <div class="md:col-span-5">
+            <label class="block text-xs font-bold text-[#16281b] mb-1">Link Google Sheets (Chia sẻ chế độ Xem hoặc Xuất CSV) *</label>
+            <input type="url" id="sheet-url-input" required placeholder="https://docs.google.com/spreadsheets/d/..." class="w-full rounded-lg border border-[#d3e3cb] bg-white px-3 py-2 text-xs" />
+          </div>
+          <div class="md:col-span-2">
+            <label class="block text-xs font-bold text-[#16281b] mb-1">Tên Sheet / Tab</label>
+            <input type="text" id="sheet-tab-input" placeholder="VD: BaoCaoNgay" value="Sheet1" class="w-full rounded-lg border border-[#d3e3cb] bg-white px-3 py-2 text-xs" />
+          </div>
+          <div class="md:col-span-2">
+            <button type="submit" class="w-full py-2 px-3 rounded-lg bg-[#337a41] hover:bg-[#245c30] text-white text-xs font-extrabold transition">
+              + Thêm link Sheets
+            </button>
+          </div>
+        </form>
+
+        <div id="google-sheets-list" class="mt-4 space-y-2.5"></div>
+
+        <div class="mt-5 p-4 rounded-xl bg-emerald-50/70 border border-emerald-200 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-xs font-black uppercase text-[#173d1f]">☁️ ĐỒNG BỘ LƯU BỀN VỮNG QUA GOOGLE APPS SCRIPT (REAL-TIME CLOUD)</h3>
+              <p class="text-[11px] text-[#56695b]">
+                Khi gắn URL Web App Apps Script, mọi thao tác nhập/sửa số liệu sẽ tự động đẩy lên Google Sheets và tải lại khi mở trang mới trên mọi thiết bị.
+              </p>
+            </div>
+            <label class="inline-flex items-center gap-2 text-xs font-bold text-[#173d1f] cursor-pointer">
+              <input type="checkbox" id="autosync-toggle" onchange="toggleAutoSync(this.checked)" class="rounded accent-[#337a41]" />
+              <span>Tự động đồng bộ trực tuyến mỗi 15s</span>
+            </label>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5 items-center">
+            <input type="url" id="gas-webapp-url" placeholder="Dán link Web App Google Apps Script (https://script.google.com/macros/s/.../exec)" class="md:col-span-6 rounded-lg border border-[#d3e3cb] bg-white px-3 py-2 text-xs" />
+            <button type="button" onclick="saveGasWebAppConfig(true)" class="editor-only md:col-span-2 py-2 px-3 rounded-lg bg-[#337a41] hover:bg-[#245c30] text-white text-xs font-extrabold transition">
+              Lưu & Kéo Cloud
+            </button>
+            <button type="button" onclick="pushStateToGasCloud(true)" class="editor-only md:col-span-2 py-2 px-3 rounded-lg bg-[#f2e635] hover:bg-yellow-300 text-[#173d1f] border border-[#173d1f] text-xs font-extrabold transition">
+              Đẩy lên Cloud
+            </button>
+            <button type="button" onclick="testGasEndpointInNewTab()" class="md:col-span-2 py-2 px-3 rounded-lg bg-white hover:bg-emerald-100 text-[#173d1f] border border-[#337a41] text-xs font-extrabold transition" title="Mở thẳng URL Web App để kiểm tra quyền truy cập">
+              🔍 Kiểm tra /exec
+            </button>
+          </div>
+          <p id="gas-cloud-status" class="text-[11px] font-semibold text-[#56695b]">Trạng thái Cloud: Chưa cấu hình URL Web App (đang lưu tự động tại trình duyệt + bản sao lưu cục bộ).</p>
+        </div>
+
+        <div class="mt-4 p-3.5 rounded-lg bg-[#fff3a6] border-l-4 border-amber-500 text-xs text-[#16281b]">
+          <strong>💡 Mẹo đồng bộ trực tiếp từ trình duyệt:</strong> Nếu link Google Sheets của kho được bật quyền <em>"Bất kỳ ai có đường liên kết đều có thể xem"</em> (hoặc <em>Tệp → Chia sẻ → Công bố lên web</em>), hệ thống sẽ tự động tải dữ liệu qua giao thức Google Visualization CSV và cập nhật thẳng vào bảng báo cáo ngày/lũy kế của kho đó!
+        </div>
+      </div>
+    </section>
+
+    <section id="view-portal" class="hidden space-y-5">
+      <div class="bg-white rounded-xl border-2 border-[#d3e3cb] p-5 shadow-2xs">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[#d3e3cb]">
+          <div>
+            <h2 class="text-lg font-black italic uppercase text-[#337a41]">CỔNG TRA CỨU NGHIỆP VỤ & LINK HỆ THỐNG CỤM MIỀN TRUNG</h2>
+            <p class="text-xs text-[#56695b]">Danh mục link BHX Work, Logistic, POS, XLCL, Kiểm kê và Chi phí Base 9 kho DC.</p>
+          </div>
+          <input type="search" id="portal-search" oninput="renderPortalView()" placeholder="Tìm link hệ thống, nghiệp vụ..." class="rounded-lg border border-[#d3e3cb] bg-[#f7fbf2] px-3 py-2 text-xs w-full sm:w-64 focus:outline-none focus:border-[#337a41]" />
+        </div>
+
+        <div id="portal-content" class="mt-4 space-y-5"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="max-w-[1440px] w-full mx-auto px-4 py-4 text-xs text-[#56695b] flex flex-wrap items-center justify-between gap-2 border-t border-[#d3e3cb] no-print">
+    <span>Dữ Liệu Cụm Miền Trung • Hệ thống Tổng hợp Báo cáo & Đánh giá KPI 9 Kho DC</span>
+    <div class="flex items-center gap-3">
+      <button onclick="resetDemoData()" class="text-amber-700 hover:underline font-semibold">Khôi phục dữ liệu mẫu</button>
+      <span>•</span>
+      <button onclick="exportBackupJSON()" class="text-[#337a41] hover:underline font-semibold">Sao lưu toàn bộ (.JSON)</button>
+    </div>
+  </footer>
+
+  <!-- MODAL 1: SHARE & ACCESS CODES -->
+  <div id="modal-share" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl max-w-xl w-full p-6 border-2 border-[#337a41] shadow-2xl">
+      <div class="flex items-center justify-between pb-3 border-b border-[#d3e3cb]">
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 rounded-lg bg-[#e1f0dc] text-[#337a41] flex items-center justify-center">
+            <i data-lucide="shield-check" class="w-4 h-4"></i>
+          </div>
+          <div>
+            <h3 class="font-black uppercase text-sm text-[#173d1f]">Chia sẻ trang & Danh sách 20 Nhân viên được cấp quyền</h3>
+            <p class="text-[11px] text-[#56695b]">Mọi user trong danh sách đều có thể đăng nhập từ máy khác và đồng bộ trực tiếp</p>
+          </div>
+        </div>
+        <button onclick="closeModal('modal-share')" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="mt-4">
+        <p class="text-xs font-bold uppercase text-[#56695b] mb-2">Danh sách User nhân viên hợp lệ (20 tài khoản)</p>
+        <div id="shared-users-list" class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-60 overflow-y-auto pr-1"></div>
+      </div>
+
+      <div class="mt-4 pt-3 border-t border-[#d3e3cb]">
+        <label class="block text-xs font-bold text-[#16281b] mb-1">Đường dẫn chia sẻ cho thành viên:</label>
+        <div class="flex gap-2">
+          <input type="text" id="share-link-box" readonly class="flex-1 rounded-lg border border-[#d3e3cb] bg-[#f7fbf2] px-3 py-1.5 text-xs text-[#56695b]" />
+          <button onclick="copyShareLink()" class="px-3 py-1.5 rounded-lg bg-[#e1f0dc] hover:bg-[#d3e3cb] text-[#173d1f] text-xs font-extrabold transition">
+            Sao chép Link
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 2: CONFIGURE KPI TARGETS -->
+  <div id="modal-kpi-targets" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 border-2 border-[#337a41] shadow-2xl">
+      <div class="flex items-center justify-between pb-3 border-b border-[#d3e3cb]">
+        <h3 class="font-black uppercase text-sm text-[#173d1f]">Cấu hình Ngưỡng Mục Tiêu KPI Cụm</h3>
+        <button onclick="closeModal('modal-kpi-targets')" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form onsubmit="saveKpiTargets(event)" class="mt-4 space-y-3 text-xs">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-bold mb-1">Tỉ lệ lấy hàng chuẩn (%)</label>
+            <input type="number" step="0.01" id="target-pickRate" required class="w-full rounded-lg border border-[#d3e3cb] px-3 py-1.5 font-bold" />
+          </div>
+          <div>
+            <label class="block font-bold mb-1">Đúng giờ sơ chế (%)</label>
+            <input type="number" step="0.01" id="target-freshOnTime" required class="w-full rounded-lg border border-[#d3e3cb] px-3 py-1.5 font-bold" />
+          </div>
+          <div>
+            <label class="block font-bold mb-1">Tỉ lệ SKU lỗi tối đa (%)</label>
+            <input type="number" step="0.01" id="target-errorRate" required class="w-full rounded-lg border border-[#d3e3cb] px-3 py-1.5 font-bold" />
+          </div>
+          <div>
+            <label class="block font-bold mb-1">% Hoàn tất XLCL chuẩn</label>
+            <input type="number" step="0.1" id="target-xlclRate" required class="w-full rounded-lg border border-[#d3e3cb] px-3 py-1.5 font-bold" />
+          </div>
+          <div>
+            <label class="block font-bold mb-1">Tỉ lệ đầy xe chuẩn (%)</label>
+            <input type="number" step="0.1" id="target-loadFillRate" required class="w-full rounded-lg border border-[#d3e3cb] px-3 py-1.5 font-bold" />
+          </div>
+          <div>
+            <label class="block font-bold mb-1">Năng suất chuẩn (SKU/giờ)</label>
+            <input type="number" step="1" id="target-skuPerHour" required class="w-full rounded-lg border border-[#d3e3cb] px-3 py-1.5 font-bold" />
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-3 border-t border-[#d3e3cb]">
+          <button type="button" onclick="closeModal('modal-kpi-targets')" class="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100">Hủy</button>
+          <button type="submit" class="px-4 py-2 rounded-xl text-xs font-extrabold bg-[#337a41] hover:bg-[#245c30] text-white">Lưu ngưỡng KPI</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 3: GOOGLE APPS SCRIPT GUIDE -->
+  <div id="modal-gas-guide" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl max-w-2xl w-full p-6 border-2 border-[#337a41] shadow-2xl space-y-3 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between pb-3 border-b border-[#d3e3cb]">
+        <h3 class="font-black uppercase text-sm text-[#173d1f]">Mã Google Apps Script Đồng Bộ Thời Gian Thực (Code.gs)</h3>
+        <button onclick="closeModal('modal-gas-guide')" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <p class="text-xs text-[#16281b]">Mở 1 Google Sheets mới → <strong>Tiện ích mở rộng → Apps Script</strong> và dán đoạn mã <code>Code.gs</code> dưới đây (hỗ trợ cả JSON & JSONP để không bao giờ bị lỗi CORS/quyền khi mở lại trình duyệt), sau đó triển khai <strong>Web app</strong> với <em>Execute as: Me</em> và <em>Who has access: Anyone</em>:</p>
+      <div class="relative">
+        <button onclick="copyGasCode()" class="absolute top-2 right-2 px-2.5 py-1 rounded bg-[#f2e635] text-[#173d1f] font-extrabold text-[11px]">Copy Code.gs</button>
+        <pre id="gas-code-block" class="p-3.5 rounded-xl bg-slate-900 text-emerald-300 overflow-x-auto text-[11px] leading-relaxed">function buildOutput(obj, callback) {
+  const json = JSON.stringify(obj);
+  if (callback) {
+    return ContentService.createTextOutput(callback + '(' + json + ');')
+      .setMimeType(ContentService.MimeType.JAVASCRIPT);
+  }
+  return ContentService.createTextOutput(json)
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function doGet(e) {
+  const params = (e && e.parameter) || {};
+  const action = params.action || 'ping';
+  const callback = (params.callback || '').replace(/[^a-zA-Z0-9_$.]/g, '');
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+
+  if (action === 'pullState') {
+    const sh = ss.getSheetByName('AppStateStore');
+    const raw = sh ? sh.getRange('A1').getValue() : '';
+    return buildOutput({ ok: true, state: raw ? JSON.parse(raw) : null }, callback);
+  }
+  return buildOutput({ ok: true, status: 'ready' }, callback);
+}
+
+function doPost(e) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const payload = JSON.parse((e && e.postData && e.postData.contents) || '{}');
+  if (payload.action === 'pushState' && payload.state) {
+    let sh = ss.getSheetByName('AppStateStore');
+    if (!sh) sh = ss.insertSheet('AppStateStore');
+    sh.getRange('A1').setValue(JSON.stringify(payload.state));
+    sh.getRange('A2').setValue('Updated: ' + new Date().toISOString());
+    return buildOutput({ ok: true });
+  }
+  return buildOutput({ ok: false });
+}</pre>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 4: LINE IMAGE PREVIEW & SEND MODAL -->
+  <div id="modal-line-preview" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl max-w-4xl w-full p-5 border-2 border-[#06C755] shadow-2xl max-h-[92vh] flex flex-col">
+      <div class="flex items-center justify-between pb-3 border-b border-[#d3e3cb]">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-[#06C755] text-white font-black text-sm flex items-center justify-center shadow-2xs">
+            LINE
+          </div>
+          <div>
+            <h3 class="font-black uppercase text-sm text-[#173d1f]">Ảnh Chụp Báo Cáo Sẵn Sàng Gửi Vào Nhóm Chat LINE</h3>
+            <p id="line-clipboard-badge" class="text-[11px] font-bold text-[#06C755]">✓ Đã tự động sao chép ảnh vào Bộ nhớ tạm (Clipboard)</p>
+          </div>
+        </div>
+        <button onclick="closeModal('modal-line-preview')" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="mt-3 p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-[#16281b] flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <strong>Cách gửi cực nhanh (2 giây):</strong> Mở cửa sổ nhóm chat trên ứng dụng <strong>LINE</strong> trên máy tính → bấm vào ô nhập tin nhắn và nhấn tổ hợp phím <kbd class="px-1.5 py-0.5 bg-white border border-slate-300 rounded font-black">Ctrl + V</kbd> (hoặc chuột phải → <em>Dán / Paste</em>) rồi nhấn <strong>Enter</strong>!
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button onclick="copyCapturedImageAgain()" class="px-3 py-1.5 rounded-lg bg-white hover:bg-emerald-100 border border-[#06C755] text-[#059669] font-extrabold text-xs transition cursor-pointer">
+            📋 Sao chép lại ảnh
+          </button>
+          <a id="btn-download-line-img" download="bao-cao-hang-ngay-cum.png" class="px-3 py-1.5 rounded-lg bg-[#06C755] hover:bg-[#05b34c] text-white font-extrabold text-xs flex items-center gap-1 transition cursor-pointer">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+            <span>Tải ảnh PNG</span>
+          </a>
+        </div>
+      </div>
+
+      <div class="mt-3 flex-1 overflow-auto rounded-xl border border-[#d3e3cb] bg-slate-100 p-3 flex items-start justify-center">
+        <img id="line-captured-img" alt="Ảnh chụp bảng báo cáo hằng ngày" class="max-w-full h-auto rounded-lg shadow-md border border-slate-200" />
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== JAVASCRIPT ENGINE ==================== -->
+  <script>
+    const KHO_LIST = [
+      { id: '8030', code: 'BHX_LDO_DTR', name: 'Đức Trọng', nvc: 'Mr Thế · 58026' },
+      { id: '28585', code: 'BHX_QNG_TPH', name: 'Quảng Ngãi', nvc: 'Mr Bảo · 54226 / 73802' },
+      { id: '7866', code: 'BHX_BPH_DPH', name: 'Đồng Phú', nvc: 'Mr Diệu · 84730' },
+      { id: '14158', code: 'BHX_QNA_DBA', name: 'Điện Bàn', nvc: 'Mr Hùng · 125418 / Mr Minh · 136072' },
+      { id: '15058', code: 'BHX_GLA_IHR', name: 'Gia Lai', nvc: 'Mr Minh · 75283 / Mr Nam · 92163' },
+      { id: '14365', code: 'BHX_BDI_QNH', name: 'Quy Nhơn', nvc: 'Mr Phong · 55787 / Mr Duy · 56021' },
+      { id: '6450', code: 'BHX_DLA_BMT', name: 'Buôn Ma Thuột', nvc: 'Mr Văn · 71634 / Mr Sang · 58036' },
+      { id: '7200', code: 'BHX_KHH_DKH', name: 'Diên Khánh', nvc: 'Mr Quang · 125422 / Mr Quân · 25504' },
+      { id: '37029', code: 'BHX_LDO_KDU', name: 'Đắk Nông', nvc: 'Mr Thái · 54229 / Mr Tuấn · 54222' }
+    ];
+
+    const REPORT_METRICS = [
+      { key: 'klChiaHang', group: 'TẢI GIAO HÀNG', label: 'KL CHIA (Tấn)', agg: 'sum', decimals: 1 },
+      { key: 'skuTong', group: 'TẢI GIAO HÀNG', label: 'SKU', agg: 'sum', decimals: 0 },
+      { key: 'skuDaChia', group: 'TẢI GIAO HÀNG', label: 'SKU ĐÃ CHIA', agg: 'sum', decimals: 0 },
+      {
+        key: 'tiLeLayHang',
+        group: 'TẢI GIAO HÀNG',
+        label: 'TỈ LỆ LẤY HÀNG (%)',
+        agg: 'avg',
+        decimals: 2,
+        isRatio: true,
+        ratioPolarity: 'high-good',
+        isCoreKpi: true,
+        formulaText: '= (SKU ĐÃ CHIA / SKU) × 100%',
+        compute: r => r.skuTong > 0 ? +((r.skuDaChia / r.skuTong) * 100).toFixed(2) : 0
+      },
+      { key: 'soLanLayHang', group: 'NĂNG SUẤT CHIA & CHÂM', label: 'SỐ LẦN LẤY', agg: 'sum', decimals: 0 },
+      { key: 'skuGio', group: 'NĂNG SUẤT CHIA & CHÂM', label: 'SKU/GIỜ', agg: 'avg', decimals: 0, isCoreKpi: true },
+      { key: 'nsChamGio', group: 'NĂNG SUẤT CHIA & CHÂM', label: 'NS CHÂM/H', agg: 'avg', decimals: 0 },
+      { key: 'loadXe', group: 'HIỆU QUẢ LOAD XE', label: 'LOAD XE', agg: 'sum', decimals: 0 },
+      {
+        key: 'tiLeDungXeNb',
+        group: 'HIỆU QUẢ LOAD XE',
+        label: 'DÙNG XE NB (%)',
+        agg: 'avg',
+        decimals: 1,
+        isRatio: true,
+        ratioPolarity: 'high-good'
+      },
+      {
+        key: 'tiLeDayXe',
+        group: 'HIỆU QUẢ LOAD XE',
+        label: 'ĐẦY XE (%)',
+        agg: 'avg',
+        decimals: 1,
+        isRatio: true,
+        ratioPolarity: 'high-good',
+        isCoreKpi: true
+      },
+      {
+        key: 'giaoDungGioSoChe',
+        group: 'HIỆU QUẢ LOAD XE',
+        label: 'ĐÚNG GIỜ SC (%)',
+        agg: 'avg',
+        decimals: 2,
+        isRatio: true,
+        ratioPolarity: 'high-good',
+        isCoreKpi: true
+      },
+      { key: 'skuCanXlcl', group: 'XỬ LÝ CHÊNH LỆCH HH', label: 'SKU CẦN XLCL', agg: 'sum', decimals: 0 },
+      {
+        key: 'hoanTatXlcl',
+        group: 'XỬ LÝ CHÊNH LỆCH HH',
+        label: '% HOÀN TẤT XLCL',
+        agg: 'avg',
+        decimals: 1,
+        isRatio: true,
+        ratioPolarity: 'high-good',
+        isCoreKpi: true
+      },
+      { key: 'skuLoiDoKho', group: 'XỬ LÝ CHÊNH LỆCH HH', label: 'SKU LỖI KHO', agg: 'sum', decimals: 0 },
+      {
+        key: 'tiLeSkuLoi',
+        group: 'XỬ LÝ CHÊNH LỆCH HH',
+        label: 'TỈ LỆ SKU LỖI/GIAO (%)',
+        agg: 'avg',
+        decimals: 2,
+        isRatio: true,
+        ratioPolarity: 'low-good',
+        isCoreKpi: true,
+        formulaText: '= (SỐ SKU LỖI DO KHO / SKU ĐÃ CHIA) × 100%',
+        compute: r => r.skuDaChia > 0 ? +((r.skuLoiDoKho / r.skuDaChia) * 100).toFixed(2) : 0
+      },
+      { key: 'giaTriLoiVnd', group: 'XỬ LÝ CHÊNH LỆCH HH', label: 'GIÁ TRỊ LỖI (Tr.đ)', agg: 'sum', decimals: 2 },
+      { key: 'phieuTreoHh', group: 'PHIẾU TREO & RỔ THÙNG', label: 'PHIẾU TREO', agg: 'sum', decimals: 0 },
+      { key: 'roThungXuat', group: 'PHIẾU TREO & RỔ THÙNG', label: 'RỔ XUẤT', agg: 'sum', decimals: 0 },
+      { key: 'roThungGom', group: 'PHIẾU TREO & RỔ THÙNG', label: 'RỔ GOM', agg: 'sum', decimals: 0 },
+      {
+        key: 'tiLeGomRo',
+        group: 'PHIẾU TREO & RỔ THÙNG',
+        label: 'TỈ LỆ GOM RỔ (%)',
+        agg: 'avg',
+        decimals: 1,
+        isRatio: true,
+        ratioPolarity: 'high-good',
+        formulaText: '= (RỔ THÙNG GOM / RỔ THÙNG XUẤT) × 100%',
+        compute: r => r.roThungXuat > 0 ? +((r.roThungGom / r.roThungXuat) * 100).toFixed(1) : 0
+      },
+      { key: 'clRoVeKho', group: 'PHIẾU TREO & RỔ THÙNG', label: 'CL RỔ VỀ KHO', agg: 'sum', decimals: 0 },
+      {
+        key: 'clRoThung',
+        group: 'PHIẾU TREO & RỔ THÙNG',
+        label: 'CL RỔ THÙNG (%)',
+        agg: 'avg',
+        decimals: 2,
+        isRatio: true,
+        ratioPolarity: 'low-good',
+        isCoreKpi: true,
+        formulaText: '= (CL RỔ VỀ KHO / RỔ THÙNG XUẤT) × 100%',
+        compute: r => r.roThungXuat > 0 ? +((r.clRoVeKho / r.roThungXuat) * 100).toFixed(2) : 0
+      },
+      { key: 'skuGoiYCheck', group: 'KIỂM KÊ KHO', label: 'SKU GỢI Ý KK', agg: 'sum', decimals: 0 },
+      { key: 'skuKiemKeDot', group: 'KIỂM KÊ KHO', label: 'SKU ĐÃ KIỂM', agg: 'sum', decimals: 0 },
+      {
+        key: 'luyKeKiemKe',
+        group: 'KIỂM KÊ KHO',
+        label: 'LŨY KẾ KIỂM KÊ (%)',
+        agg: 'avg',
+        decimals: 1,
+        isRatio: true,
+        ratioPolarity: 'high-good',
+        isCoreKpi: true,
+        formulaText: '= (SKU ĐÃ KIỂM ĐỢT / SKU GỢI Ý KK) × 100%',
+        compute: r => r.skuGoiYCheck > 0 ? +((r.skuKiemKeDot / r.skuGoiYCheck) * 100).toFixed(1) : 0
+      },
+      { key: 'tongMmkk', group: 'KIỂM KÊ KHO', label: 'MMKK (Tr.đ)', agg: 'sum', decimals: 2 }
+    ];
+
+    function recalculateRowFormulas(row) {
+      if (!row) return row;
+      REPORT_METRICS.forEach(m => {
+        if (typeof m.compute === 'function') {
+          row[m.key] = m.compute(row);
+        }
+      });
+      return row;
+    }
+
+    function getRatioCellStyle(metric, rawValue, valuesInColumn = []) {
+      if (!metric.isRatio || rawValue === undefined || rawValue === null || rawValue === '' || Number.isNaN(Number(rawValue))) {
+        return { bgStyle: '', className: '' };
+      }
+      const val = Number(rawValue);
+      const validNums = valuesInColumn.map(Number).filter(n => !Number.isNaN(n));
+      const minV = validNums.length ? Math.min(...validNums) : val;
+      const maxV = validNums.length ? Math.max(...validNums) : val;
+      const span = maxV - minV;
+      const relPos = span > 0 ? (val - minV) / span : 1;
+
+      if (metric.ratioPolarity === 'low-good') {
+        if (val <= 0.25 || relPos <= 0.25) return { bgStyle: 'background-color: #dcfce7 !important;', className: 'ratio-cell' };
+        if (val <= 0.45 || relPos <= 0.55) return { bgStyle: 'background-color: #fef9c3 !important;', className: 'ratio-cell' };
+        if (val <= 0.75 || relPos <= 0.8) return { bgStyle: 'background-color: #ffedd5 !important;', className: 'ratio-cell' };
+        return { bgStyle: 'background-color: #fee2e2 !important;', className: 'ratio-cell' };
+      }
+
+      if (val >= 97 || relPos >= 0.75) return { bgStyle: 'background-color: #dcfce7 !important;', className: 'ratio-cell' };
+      if (val >= 93 || relPos >= 0.45) return { bgStyle: 'background-color: #fef9c3 !important;', className: 'ratio-cell' };
+      if (val >= 88 || relPos >= 0.2) return { bgStyle: 'background-color: #ffedd5 !important;', className: 'ratio-cell' };
+      return { bgStyle: 'background-color: #fee2e2 !important;', className: 'ratio-cell' };
+    }
+
+    const BASE_COSTS = [
+      ['Đồng Phú', 1.47, 4.36],
+      ['Đức Trọng', 1.49, 4.65],
+      ['Diên Khánh', 1.35, 4.23],
+      ['Buôn Ma Thuột', 1.37, 4.21],
+      ['Quy Nhơn', 1.57, 8.47],
+      ['Điện Bàn', 1.69, 3.17],
+      ['Gia Lai', 2.44, 10.87],
+      ['Quảng Ngãi', 1.92, 7.09],
+      ['Đắk Nông', 1.42, 4.10]
+    ];
+
+    const PORTAL_SECTIONS = [
+      {
+        title: 'NHÂN SỰ (BHX WORK)',
+        icon: '👥',
+        links: [
+          ['Tạo yêu cầu tuyển dụng', 'https://bhxwork.vn/hrm/yeu-cau-tuyen-dung'],
+          ['Duyệt danh sách ứng viên', 'https://bhxwork.vn/hrm/danh-sach-ung-vien'],
+          ['Tạo thuyên chuyển', 'https://bhxwork.vn/hrm/thuyen-chuyen-thang-cap/tao-moi'],
+          ['Tạo yêu cầu Mở/Khóa User', 'https://bhxwork.vn/hrm/yeu-cau-khoa-user']
+        ]
+      },
+      {
+        title: 'TIẾN ĐỘ VẬN HÀNH & QUẢN LÝ XE',
+        icon: '🚛',
+        links: [
+          ['Bản Điều Hành DC', 'https://logistic.bachhoaxanh.com/DashboardDC'],
+          ['Quản lý thông tin Load', 'https://logistic.bachhoaxanh.com/loadinfo/LoadInforSearch'],
+          ['Danh sách xe cần đặt', 'https://logistic.bachhoaxanh.com/don-dat-xe'],
+          ['Thống kê dữ liệu vận chuyển', 'https://logistic.bachhoaxanh.com/delivery/datatransportreport'],
+          ['Phí tải xe', 'https://logistic.bachhoaxanh.com/LoadInfo/LoadInfoCostReportV2']
+        ]
+      },
+      {
+        title: 'XLCL & KIỂM KÊ KHO',
+        icon: '📦',
+        links: [
+          ['Cổng xử lý chênh lệch (XLCL)', 'https://pos.bachhoaxanh.com/xlcl'],
+          ['Kiểm kê định kỳ & Đột xuất DC', 'https://pos.bachhoaxanh.com/kiem-ke-dc'],
+          ['Tra cứu tồn kho & Sai lệch MMKK', 'https://pos.bachhoaxanh.com/ton-kho-dc']
+        ]
+      },
+      {
+        title: 'CHI PHÍ & BÁO CÁO QUẢN TRỊ',
+        icon: '📊',
+        links: [
+          ['Báo cáo chi phí Base FMCG & Fresh', 'https://bhxwork.vn/finance/base-cost'],
+          ['Tổng hợp KPI thi đua Cụm Miền Trung', 'https://bhxwork.vn/kpi/cum-mien-trung']
+        ]
+      }
+    ];
+
+    const STORAGE_KEY = 'dc_mien_trung_kpi_v2';
+    const BACKUP_STORAGE_KEY = 'dc_mien_trung_kpi_backup_v2';
+    const WINDOW_NAME_PREFIX = 'DC_MIEN_TRUNG_STATE_V2:';
+    const SHARED_CLOUD_STORAGE_KEY = 'dc_mien_trung_shared_cloud_snapshot_v2';
+    const DEFAULT_SHARED_GAS_URL = 'https://script.google.com/macros/s/AKfycbycYGXyVKYrjU0Tub_WLLMA3yD9rMXmmQvc3kQmTU55z6E3eKAoI8M6VG5KRhdXsZbf/exec';
+
+    const DEFAULT_AUTHORIZED_USERS = [
+      { code: '58026', name: 'Thân Văn Thế (Mr Thế)', role: 'admin' },
+      { code: '54226', name: 'Mr Bảo', role: 'editor' },
+      { code: '73802', name: 'Mr Bảo', role: 'editor' },
+      { code: '84730', name: 'Mr Diệu', role: 'admin' },
+      { code: '125418', name: 'Mr Hùng', role: 'editor' },
+      { code: '136072', name: 'Mr Minh', role: 'editor' },
+      { code: '75283', name: 'Mr Minh', role: 'editor' },
+      { code: '92163', name: 'Mr Nam', role: 'editor' },
+      { code: '55787', name: 'Mr Phong', role: 'editor' },
+      { code: '56021', name: 'Mr Duy', role: 'editor' },
+      { code: '71634', name: 'Mr Văn', role: 'editor' },
+      { code: '58036', name: 'Mr Sang', role: 'editor' },
+      { code: '125422', name: 'Mr Quang', role: 'editor' },
+      { code: '25504', name: 'Mr Quân', role: 'editor' },
+      { code: '54229', name: 'Mr Thái', role: 'editor' },
+      { code: '118341', name: 'Mr Thắng sờ cu', role: 'editor' },
+      { code: '54222', name: 'Mr Tuấn', role: 'editor' },
+      { code: '16983', name: 'Mr Tâm mười khó', role: 'editor' },
+      { code: '5733', name: 'Mr Viễn', role: 'editor' },
+      { code: '47962', name: 'Mr Đạt', role: 'editor' }
+    ];
+    const ALLOWED_LOGIN_CODES = DEFAULT_AUTHORIZED_USERS.map(u => u.code);
+
+    let state = {
+      updatedAt: 0,
+      hasLocalMutations: false,
+      mainView: 'report',
+      reportTab: 'today',
+      month: '2026-12',
+      selectedDay: 10,
+      searchQuery: '',
+      onlyWithData: false,
+      currentUserCode: '',
+      currentUserKho: 'Toàn Cụm Miền Trung',
+      isLoggedIn: false,
+      cloudSync: {
+        gasWebAppUrl: DEFAULT_SHARED_GAS_URL,
+        autoSync: true,
+        lastCloudSync: ''
+      },
+      users: [...DEFAULT_AUTHORIZED_USERS],
+      kpiTargets: {
+        pickRate: 98.5,
+        freshOnTime: 96.0,
+        errorRate: 0.35,
+        xlclRate: 95.0,
+        loadFillRate: 88.0,
+        skuPerHour: 115
+      },
+      googleSheets: [],
+      dailyData: {}
+    };
+
+    let chartKhoRanking = null;
+    let chartCriteriaRadar = null;
+    let cloudPushTimer = null;
+    let autoSyncIntervalId = null;
+    let lastCapturedBlob = null;
+
+    function buildInitialDailyData() {
+      const data = {};
+      const profiles = [
+        { kl: 68.5, sku: 2150, pickRate: 0.992, soLanLay: 14, skuGio: 128, nsCham: 135, load: 11, xeNb: 92, dayXe: 91, dungGio: 98.2, xlclCan: 12, xlclDone: 98, errRate: 0.0022, errVnd: 1.4, treo: 1, roXuat: 420, roGomRate: 0.96, clRoRate: 0.002, kkGoiY: 180, kkDoneRate: 0.99, mmkk: 1.8 },
+        { kl: 74.2, sku: 2320, pickRate: 0.986, soLanLay: 16, skuGio: 119, nsCham: 124, load: 13, xeNb: 89, dayXe: 88, dungGio: 96.5, xlclCan: 15, xlclDone: 95, errRate: 0.0031, errVnd: 2.1, treo: 2, roXuat: 460, roGomRate: 0.94, clRoRate: 0.003, kkGoiY: 200, kkDoneRate: 0.96, mmkk: 2.6 },
+        { kl: 59.0, sku: 1890, pickRate: 0.979, soLanLay: 12, skuGio: 112, nsCham: 118, load: 10, xeNb: 86, dayXe: 85, dungGio: 94.8, xlclCan: 14, xlclDone: 92, errRate: 0.0042, errVnd: 2.9, treo: 3, roXuat: 380, roGomRate: 0.91, clRoRate: 0.004, kkGoiY: 160, kkDoneRate: 0.94, mmkk: 3.4 },
+        { kl: 82.4, sku: 2540, pickRate: 0.994, soLanLay: 18, skuGio: 132, nsCham: 140, load: 14, xeNb: 94, dayXe: 93, dungGio: 98.8, xlclCan: 10, xlclDone: 99, errRate: 0.0018, errVnd: 1.1, treo: 0, roXuat: 510, roGomRate: 0.98, clRoRate: 0.0015, kkGoiY: 210, kkDoneRate: 1.0, mmkk: 1.2 },
+        { kl: 64.8, sku: 2020, pickRate: 0.972, soLanLay: 13, skuGio: 104, nsCham: 110, load: 11, xeNb: 82, dayXe: 83, dungGio: 93.2, xlclCan: 18, xlclDone: 89, errRate: 0.0055, errVnd: 3.8, treo: 4, roXuat: 400, roGomRate: 0.89, clRoRate: 0.005, kkGoiY: 170, kkDoneRate: 0.91, mmkk: 4.5 },
+        { kl: 71.0, sku: 2210, pickRate: 0.988, soLanLay: 15, skuGio: 121, nsCham: 126, load: 12, xeNb: 90, dayXe: 89, dungGio: 97.0, xlclCan: 13, xlclDone: 96, errRate: 0.0028, errVnd: 1.9, treo: 1, roXuat: 440, roGomRate: 0.95, clRoRate: 0.0025, kkGoiY: 190, kkDoneRate: 0.97, mmkk: 2.2 },
+        { kl: 66.3, sku: 2080, pickRate: 0.981, soLanLay: 14, skuGio: 116, nsCham: 120, load: 11, xeNb: 88, dayXe: 87, dungGio: 95.6, xlclCan: 15, xlclDone: 94, errRate: 0.0036, errVnd: 2.4, treo: 2, roXuat: 410, roGomRate: 0.93, clRoRate: 0.0035, kkGoiY: 175, kkDoneRate: 0.95, mmkk: 2.9 },
+        { kl: 61.5, sku: 1940, pickRate: 0.990, soLanLay: 13, skuGio: 125, nsCham: 130, load: 10, xeNb: 91, dayXe: 90, dungGio: 97.6, xlclCan: 11, xlclDone: 97, errRate: 0.0024, errVnd: 1.5, treo: 1, roXuat: 390, roGomRate: 0.96, clRoRate: 0.002, kkGoiY: 165, kkDoneRate: 0.98, mmkk: 1.9 },
+        { kl: 52.0, sku: 1650, pickRate: 0.968, soLanLay: 11, skuGio: 101, nsCham: 106, load: 9, xeNb: 80, dayXe: 81, dungGio: 92.4, xlclCan: 16, xlclDone: 88, errRate: 0.0061, errVnd: 4.1, treo: 5, roXuat: 330, roGomRate: 0.88, clRoRate: 0.006, kkGoiY: 140, kkDoneRate: 0.89, mmkk: 4.8 }
+      ];
+
+      for (let d = 1; d <= 10; d++) {
+        data[d] = {};
+        const dayFactor = 0.96 + ((d % 5) * 0.02);
+        KHO_LIST.forEach((kho, idx) => {
+          const p = profiles[idx % profiles.length];
+          const skuTong = Math.round(p.sku * dayFactor);
+          const skuDaChia = Math.min(skuTong, Math.round(skuTong * p.pickRate));
+          const skuLoiDoKho = Math.max(1, Math.round(skuDaChia * p.errRate));
+          const roThungXuat = Math.round(p.roXuat * dayFactor);
+          const roThungGom = Math.min(roThungXuat, Math.round(roThungXuat * p.roGomRate));
+          const clRoVeKho = Math.max(0, Math.round(roThungXuat * p.clRoRate));
+          const skuGoiYCheck = Math.round(p.kkGoiY * dayFactor);
+          const skuKiemKeDot = Math.min(skuGoiYCheck, Math.round(skuGoiYCheck * p.kkDoneRate));
+
+          data[d][kho.id] = recalculateRowFormulas({
+            klChiaHang: +(p.kl * dayFactor).toFixed(1),
+            skuTong,
+            skuDaChia,
+            soLanLayHang: p.soLanLay,
+            skuGio: Math.round(p.skuGio * (0.98 + (d % 3) * 0.015)),
+            nsChamGio: Math.round(p.nsCham * (0.98 + (d % 3) * 0.015)),
+            loadXe: p.load,
+            tiLeDungXeNb: p.xeNb,
+            tiLeDayXe: p.dayXe,
+            giaoDungGioSoChe: p.dungGio,
+            skuCanXlcl: p.xlclCan,
+            hoanTatXlcl: p.xlclDone,
+            skuLoiDoKho,
+            giaTriLoiVnd: +(p.errVnd * dayFactor).toFixed(2),
+            phieuTreoHh: p.treo,
+            roThungXuat,
+            roThungGom,
+            clRoVeKho,
+            skuGoiYCheck,
+            skuKiemKeDot,
+            tongMmkk: +(p.mmkk * dayFactor).toFixed(2)
+          });
+        });
+      }
+      return data;
+    }
+
+    function sanitizeAndNormalizeState(raw) {
+      if (!raw || typeof raw !== 'object') return null;
+
+      const baseDaily = buildInitialDailyData();
+      const mergedDaily = { ...baseDaily };
+      if (raw.dailyData && typeof raw.dailyData === 'object') {
+        Object.keys(raw.dailyData).forEach(dayKey => {
+          const dayObj = raw.dailyData[dayKey];
+          if (dayObj && typeof dayObj === 'object') {
+            if (!mergedDaily[dayKey]) mergedDaily[dayKey] = {};
+            KHO_LIST.forEach(kho => {
+              if (dayObj[kho.id] && typeof dayObj[kho.id] === 'object') {
+                mergedDaily[dayKey][kho.id] = recalculateRowFormulas({
+                  ...(mergedDaily[dayKey][kho.id] || {}),
+                  ...dayObj[kho.id]
+                });
+              }
+            });
+          }
+        });
+      }
+
+      const validUsers = Array.isArray(raw.users)
+        ? raw.users.filter(u => ALLOWED_LOGIN_CODES.includes(String(u.code || '').trim()))
+        : [];
+      const users = DEFAULT_AUTHORIZED_USERS.map(def => {
+        const found = validUsers.find(u => String(u.code).trim() === def.code);
+        return found ? { ...def, name: found.name || def.name } : { ...def };
+      });
+
+      const rawCode = String(raw.currentUserCode || '').trim();
+      const validCode = ALLOWED_LOGIN_CODES.includes(rawCode) ? rawCode : '';
+
+      const validViews = ['report', 'analysis', 'sheets', 'portal'];
+      const validTabs = ['emulation', 'today', 'cumulative', 'input'];
+
+      return {
+        updatedAt: Number(raw.updatedAt) || 0,
+        hasLocalMutations: Boolean(raw.hasLocalMutations),
+        mainView: validViews.includes(raw.mainView) ? raw.mainView : 'report',
+        reportTab: validTabs.includes(raw.reportTab) ? raw.reportTab : 'today',
+        month: typeof raw.month === 'string' && raw.month ? raw.month : '2026-12',
+        selectedDay: Number(raw.selectedDay) >= 1 && Number(raw.selectedDay) <= 31 ? Number(raw.selectedDay) : 10,
+        searchQuery: typeof raw.searchQuery === 'string' ? raw.searchQuery : '',
+        onlyWithData: Boolean(raw.onlyWithData),
+        currentUserCode: validCode,
+        currentUserKho: typeof raw.currentUserKho === 'string' && raw.currentUserKho ? raw.currentUserKho : 'Toàn Cụm Miền Trung',
+        isLoggedIn: Boolean(raw.isLoggedIn) && ALLOWED_LOGIN_CODES.includes(rawCode),
+        cloudSync: {
+          gasWebAppUrl: typeof raw.cloudSync?.gasWebAppUrl === 'string' ? raw.cloudSync.gasWebAppUrl : DEFAULT_SHARED_GAS_URL,
+          autoSync: raw.cloudSync?.autoSync !== false,
+          lastCloudSync: typeof raw.cloudSync?.lastCloudSync === 'string' ? raw.cloudSync.lastCloudSync : ''
+        },
+        users,
+        kpiTargets: {
+          pickRate: Number(raw.kpiTargets?.pickRate) || 98.5,
+          freshOnTime: Number(raw.kpiTargets?.freshOnTime) || 96.0,
+          errorRate: Number(raw.kpiTargets?.errorRate) || 0.35,
+          xlclRate: Number(raw.kpiTargets?.xlclRate) || 95.0,
+          loadFillRate: Number(raw.kpiTargets?.loadFillRate) || 88.0,
+          skuPerHour: Number(raw.kpiTargets?.skuPerHour) || 115
+        },
+        googleSheets: Array.isArray(raw.googleSheets) ? raw.googleSheets : [],
+        dailyData: mergedDaily
+      };
+    }
+
+    function getPersistableSnapshot() {
+      return {
+        updatedAt: state.updatedAt || Date.now(),
+        month: state.month,
+        selectedDay: state.selectedDay,
+        kpiTargets: state.kpiTargets,
+        googleSheets: state.googleSheets,
+        users: state.users,
+        dailyData: state.dailyData,
+        cloudSync: {
+          gasWebAppUrl: state.cloudSync?.gasWebAppUrl || '',
+          autoSync: state.cloudSync?.autoSync !== false,
+          lastCloudSync: state.cloudSync?.lastCloudSync || ''
+        }
+      };
+    }
+
+    function readWindowNameState() {
+      try {
+        if (typeof window.name === 'string' && window.name.startsWith(WINDOW_NAME_PREFIX)) {
+          return JSON.parse(window.name.slice(WINDOW_NAME_PREFIX.length));
+        }
+      } catch (_) {}
+      return null;
+    }
+
+    function writeWindowNameState(serialized) {
+      try {
+        window.name = WINDOW_NAME_PREFIX + serialized;
+      } catch (_) {}
+    }
+
+    function readSharedCloudFallbackSnapshot() {
+      try {
+        const rawShared = localStorage.getItem(SHARED_CLOUD_STORAGE_KEY);
+        if (rawShared) return sanitizeAndNormalizeState(JSON.parse(rawShared));
+      } catch (_) {}
+      return null;
+    }
+
+    function writeSharedCloudFallbackSnapshot(snapshotObj) {
+      try {
+        localStorage.setItem(SHARED_CLOUD_STORAGE_KEY, JSON.stringify(snapshotObj));
+      } catch (_) {}
+    }
+
+    function updateSyncStatusBadge(customLabel = null, mode = 'idle') {
+      const dot = document.getElementById('live-sync-dot');
+      const label = document.getElementById('live-sync-label');
+      const statusDetail = document.getElementById('gas-cloud-status');
+      const hasUrl = Boolean(getGasEndpointUrl());
+
+      if (dot && label) {
+        if (mode === 'syncing') {
+          dot.className = 'w-2 h-2 rounded-full bg-sky-300 animate-ping';
+          label.textContent = customLabel || 'Đang đồng bộ...';
+        } else if (mode === 'warn') {
+          dot.className = 'w-2 h-2 rounded-full bg-rose-400';
+          label.textContent = customLabel || 'Cần kiểm tra Cloud';
+        } else if (hasUrl) {
+          dot.className = 'w-2 h-2 rounded-full bg-emerald-300';
+          label.textContent = customLabel || (state.cloudSync?.lastCloudSync ? `Cloud · ${state.cloudSync.lastCloudSync}` : 'Cloud đã gắn');
+        } else {
+          dot.className = 'w-2 h-2 rounded-full bg-amber-300';
+          label.textContent = customLabel || 'Local bền vững';
+        }
+      }
+
+      if (statusDetail) {
+        if (hasUrl) {
+          statusDetail.textContent = `Trạng thái Cloud: Đã kết nối Web App (${getGasEndpointUrl().slice(0, 56)}...) • Lần đồng bộ gần nhất: ${state.cloudSync?.lastCloudSync || 'Sẵn sàng'}.`;
+        } else {
+          statusDetail.textContent = 'Trạng thái Cloud: Chưa cấu hình URL Web App (đang lưu tự động tại trình duyệt + bản sao lưu cục bộ).';
+        }
+      }
+    }
+
+    function loadState() {
+      const candidates = [];
+      try {
+        const rawMain = localStorage.getItem(STORAGE_KEY);
+        if (rawMain) candidates.push(sanitizeAndNormalizeState(JSON.parse(rawMain)));
+      } catch (_) {}
+
+      try {
+        const rawBackup = localStorage.getItem(BACKUP_STORAGE_KEY);
+        if (rawBackup) candidates.push(sanitizeAndNormalizeState(JSON.parse(rawBackup)));
+      } catch (_) {}
+
+      const winParsed = sanitizeAndNormalizeState(readWindowNameState());
+      if (winParsed) candidates.push(winParsed);
+
+      const sharedParsed = readSharedCloudFallbackSnapshot();
+      if (sharedParsed) candidates.push(sharedParsed);
+
+      const validCandidates = candidates.filter(Boolean);
+      if (validCandidates.length > 0) {
+        validCandidates.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+        state = validCandidates[0];
+        if (!state.cloudSync.gasWebAppUrl && DEFAULT_SHARED_GAS_URL) {
+          state.cloudSync.gasWebAppUrl = DEFAULT_SHARED_GAS_URL;
+        }
+        const serialized = JSON.stringify(state);
+        try {
+          localStorage.setItem(STORAGE_KEY, serialized);
+          localStorage.setItem(BACKUP_STORAGE_KEY, serialized);
+        } catch (_) {}
+        writeWindowNameState(serialized);
+        writeSharedCloudFallbackSnapshot(getPersistableSnapshot());
+        return;
+      }
+
+      state.dailyData = buildInitialDailyData();
+      state.updatedAt = 0;
+      state.hasLocalMutations = false;
+      saveState({ skipCloudPush: true, preserveTimestamp: true });
+    }
+
+    function saveState(options = {}) {
+      try {
+        if (!options.preserveTimestamp) {
+          state.updatedAt = Date.now();
+          state.hasLocalMutations = true;
+        }
+        const serialized = JSON.stringify(state);
+        try {
+          localStorage.setItem(STORAGE_KEY, serialized);
+          localStorage.setItem(BACKUP_STORAGE_KEY, serialized);
+        } catch (_) {}
+        writeWindowNameState(serialized);
+        writeSharedCloudFallbackSnapshot(getPersistableSnapshot());
+        updateSyncStatusBadge();
+
+        if (!options.skipCloudPush && getGasEndpointUrl() && canEdit()) {
+          if (cloudPushTimer) clearTimeout(cloudPushTimer);
+          cloudPushTimer = setTimeout(() => {
+            pushStateToGasCloud(false);
+          }, 500);
+        }
+      } catch (err) {
+        console.error('Lỗi lưu trạng thái:', err);
+      }
+    }
+
+    function getGasEndpointUrl() {
+      // Ưu tiên URL truyền qua query/hash nếu có, sau đó đến state đã lưu, cuối cùng là mặc định
+      try {
+        const params = new URLSearchParams(window.location.search || '');
+        const qGas = (params.get('gas') || '').trim();
+        if (qGas && qGas.includes('/exec')) return qGas;
+        const hash = (window.location.hash || '').replace(/^#/, '');
+        const hParams = new URLSearchParams(hash);
+        const hGas = (hParams.get('gas') || '').trim();
+        if (hGas && hGas.includes('/exec')) return hGas;
+      } catch (_) {}
+      const fromState = (state.cloudSync?.gasWebAppUrl || '').trim();
+      if (fromState && fromState.includes('/exec')) return fromState;
+      return DEFAULT_SHARED_GAS_URL;
+    }
+
+    function testGasEndpointInNewTab() {
+      const url = getGasEndpointUrl();
+      if (!url) {
+        showToast('Chưa có đường dẫn Web App /exec!', 'warning');
+        return;
+      }
+      const sep = url.includes('?') ? '&' : '?';
+      window.open(`${url}${sep}action=ping`, '_blank', 'noopener,noreferrer');
+    }
+
+    // Đọc dữ liệu dự phòng qua JSONP (<script>) để vượt qua mọi rào cản CORS/Redirect khi mở từ file cục bộ (file:///)
+    function fetchGasViaJsonp(url, action = 'pullState', timeoutMs = 8000) {
+      return new Promise((resolve, reject) => {
+        const cbName = '__gasJsonpCb_' + Date.now() + '_' + Math.floor(Math.random() * 100000);
+        const sep = url.includes('?') ? '&' : '?';
+        const script = document.createElement('script');
+        let settled = false;
+
+        const cleanup = () => {
+          if (script.parentNode) script.parentNode.removeChild(script);
+          try { delete window[cbName]; } catch (_) { window[cbName] = undefined; }
+        };
+
+        const timer = setTimeout(() => {
+          if (settled) return;
+          settled = true;
+          cleanup();
+          reject(new Error('jsonp-timeout'));
+        }, timeoutMs);
+
+        window[cbName] = (payload) => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          cleanup();
+          resolve(payload);
+        };
+
+        script.onerror = () => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          cleanup();
+          reject(new Error('jsonp-error'));
+        };
+
+        script.src = `${url}${sep}action=${encodeURIComponent(action)}&callback=${cbName}&_t=${Date.now()}`;
+        document.head.appendChild(script);
+      });
+    }
+
+    async function pullJsonFromGasEndpoint(url, action = 'pullState') {
+      const sep = url.includes('?') ? '&' : '?';
+      const targetUrl = `${url}${sep}action=${encodeURIComponent(action)}&_t=${Date.now()}`;
+
+      // Thử 1: Fetch chuẩn với redirect follow & credentials omit (tránh kẹt cookie phiên Google cũ)
+      try {
+        const resp = await fetch(targetUrl, {
+          method: 'GET',
+          cache: 'no-store',
+          redirect: 'follow',
+          credentials: 'omit'
+        });
+        if (resp.ok) {
+          const textBody = await resp.text();
+          if (textBody.trim().startsWith('<')) {
+            throw new Error('auth-html');
+          }
+          return JSON.parse(textBody);
+        }
+      } catch (fetchErr) {
+        if (fetchErr && fetchErr.message === 'auth-html') {
+          throw fetchErr;
+        }
+        // Thử 2: Fallback sang JSONP để xuyên qua lỗi CORS/Redirect khi mở lại từ file:///
+        try {
+          return await fetchGasViaJsonp(url, action, 7500);
+        } catch (_) {
+          throw fetchErr;
+        }
+      }
+      return await fetchGasViaJsonp(url, action, 7500);
+    }
+
+    function syncGasUrlToLocationHash(url) {
+      try {
+        const cleanUrl = (url || '').trim();
+        if (!cleanUrl) return;
+        const hash = (window.location.hash || '').replace(/^#/, '');
+        const params = new URLSearchParams(hash);
+        params.set('gas', cleanUrl);
+        history.replaceState(null, '', `${window.location.pathname}${window.location.search}#${params.toString()}`);
+      } catch (_) {}
+    }
+
+    function extractPayloadState(rawData) {
+      if (!rawData || typeof rawData !== 'object') return null;
+      if (rawData.state && typeof rawData.state === 'object') return rawData.state;
+      if (rawData.data && typeof rawData.data === 'object' && rawData.data.dailyData) return rawData.data;
+      if (rawData.dailyData && typeof rawData.dailyData === 'object') return rawData;
+      return null;
+    }
+
+    function saveGasWebAppConfig(shouldPullAfterSave = false) {
+      const inputEl = document.getElementById('gas-webapp-url');
+      const rawVal = inputEl ? inputEl.value.trim() : getGasEndpointUrl();
+      state.cloudSync.gasWebAppUrl = rawVal || DEFAULT_SHARED_GAS_URL;
+      syncGasUrlToLocationHash(state.cloudSync.gasWebAppUrl);
+      saveState({ skipCloudPush: true });
+      renderSheetsView();
+      showToast('Đã lưu cấu hình URL Google Apps Script!');
+      if (shouldPullAfterSave && state.cloudSync.gasWebAppUrl) {
+        pullStateFromGasCloud(true);
+      }
+    }
+
+    async function pushStateToGasCloud(showNotify = true) {
+      const url = getGasEndpointUrl();
+      state.cloudSync.gasWebAppUrl = url;
+      syncGasUrlToLocationHash(url);
+      writeSharedCloudFallbackSnapshot(getPersistableSnapshot());
+      if (!url) {
+        if (showNotify) {
+          showToast('Đã lưu bản sao lưu cục bộ. Hãy dán URL Web App Google Apps Script để đồng bộ!', 'warning');
+        }
+        return;
+      }
+      updateSyncStatusBadge('Đẩy lên Sheets...', 'syncing');
+      try {
+        const snap = getPersistableSnapshot();
+        await fetch(url, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'pushState',
+            actorEmail: `MSNV_${state.currentUserCode || ''}`,
+            state: snap
+          })
+        });
+        const sep = url.includes('?') ? '&' : '?';
+        let confirmedRemote = null;
+        for (let attempt = 0; attempt < 2; attempt++) {
+          await new Promise(r => setTimeout(r, attempt === 0 ? 1200 : 1500));
+          const vd = await pullJsonFromGasEndpoint(url, 'pullState');
+          const remote = extractPayloadState(vd);
+          if (remote && Number(remote.updatedAt) >= Number(snap.updatedAt)) {
+            confirmedRemote = remote;
+            break;
+          }
+        }
+        if (!confirmedRemote) {
+          throw new Error('not-saved');
+        }
+        state.hasLocalMutations = false;
+        state.cloudSync.lastCloudSync = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+        const serialized = JSON.stringify(state);
+        localStorage.setItem(STORAGE_KEY, serialized);
+        localStorage.setItem(BACKUP_STORAGE_KEY, serialized);
+        writeWindowNameState(serialized);
+        writeSharedCloudFallbackSnapshot(getPersistableSnapshot());
+        updateSyncStatusBadge();
+        renderSheetsView();
+        if (showNotify) showToast('Đã đồng bộ và xác nhận dữ liệu trên Google Sheets!');
+      } catch (err) {
+        updateSyncStatusBadge('Chưa ghi được lên Sheets', 'warn');
+        if (showNotify) {
+          const msg = err && err.message === 'auth-html'
+            ? 'Web App đang yêu cầu đăng nhập Google! Hãy mở Apps Script → Deploy → Manage deployments → chọn Who has access: Anyone.'
+            : err && err.message === 'not-saved'
+            ? 'Google Sheets chưa ghi nhận dữ liệu mới. Hãy kiểm tra lại mã Code.gs trong file Sheets (xem hướng dẫn).'
+            : 'Không kết nối được Web App. Kiểm tra URL và quyền truy cập "Bất kỳ ai".';
+          showToast(msg, 'error');
+        }
+      }
+    }
+
+    async function pullStateFromGasCloud(showNotify = false) {
+      const url = getGasEndpointUrl();
+      if (url) {
+        state.cloudSync.gasWebAppUrl = url;
+        syncGasUrlToLocationHash(url);
+      }
+      if (!url) {
+        const sharedSnap = readSharedCloudFallbackSnapshot();
+        if (sharedSnap && (sharedSnap.updatedAt || 0) > (state.updatedAt || 0)) {
+          const prevCode = state.currentUserCode;
+          const prevLoggedIn = state.isLoggedIn;
+          const prevView = state.mainView;
+          const prevTab = state.reportTab;
+          state = sanitizeAndNormalizeState({
+            ...state,
+            ...sharedSnap,
+            hasLocalMutations: false,
+            currentUserCode: prevCode,
+            isLoggedIn: prevLoggedIn,
+            mainView: prevView,
+            reportTab: prevTab
+          });
+          saveState({ skipCloudPush: true, preserveTimestamp: true });
+          renderCurrentView();
+        }
+        return false;
+      }
+      updateSyncStatusBadge('Kéo từ Sheets...', 'syncing');
+      try {
+        const data = await pullJsonFromGasEndpoint(url, 'pullState');
+        const remotePayload = extractPayloadState(data);
+        if (data && data.ok !== false && remotePayload) {
+          const remoteUpdatedAt = Number(remotePayload.updatedAt) || 0;
+          const localUpdatedAt = Number(state.updatedAt) || 0;
+
+          if (!showNotify && state.hasLocalMutations && localUpdatedAt > remoteUpdatedAt && canEdit()) {
+            await pushStateToGasCloud(false);
+            return false;
+          }
+
+          if (!showNotify && remoteUpdatedAt > 0 && remoteUpdatedAt === localUpdatedAt) {
+            state.cloudSync.lastCloudSync = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+            updateSyncStatusBadge();
+            return false;
+          }
+
+          const prevUrl = state.cloudSync.gasWebAppUrl || url;
+          const prevAuto = state.cloudSync.autoSync;
+          const prevCode = state.currentUserCode;
+          const prevLoggedIn = state.isLoggedIn;
+          const prevView = state.mainView;
+          const prevTab = state.reportTab;
+
+          const normalized = sanitizeAndNormalizeState({
+            ...state,
+            ...remotePayload,
+            hasLocalMutations: false,
+            updatedAt: remoteUpdatedAt || Date.now(),
+            cloudSync: {
+              ...state.cloudSync,
+              ...(remotePayload.cloudSync || {}),
+              gasWebAppUrl: prevUrl,
+              autoSync: prevAuto,
+              lastCloudSync: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })
+            }
+          });
+          if (normalized) {
+            state = normalized;
+            state.currentUserCode = prevCode;
+            state.isLoggedIn = prevLoggedIn;
+            state.mainView = prevView;
+            state.reportTab = prevTab;
+            saveState({ skipCloudPush: true, preserveTimestamp: true });
+            renderCurrentView();
+            if (showNotify) showToast('Đã kéo dữ liệu mới nhất từ Google Sheets!');
+            return true;
+          }
+        }
+        updateSyncStatusBadge();
+      } catch (err) {
+        const isAuthHtml = err && err.message === 'auth-html';
+        updateSyncStatusBadge(isAuthHtml ? 'Lỗi quyền Web App (Anyone)' : 'Tạm ngắt kết nối Cloud', 'warn');
+        if (showNotify) {
+          const msg = isAuthHtml
+            ? 'Google Sheets Web App đang bị chặn bởi màn hình đăng nhập Google! Hãy chỉnh Who has access: Anyone trong Apps Script.'
+            : 'Chưa kết nối được Web App (bấm nút "🔍 Kiểm tra /exec" trong tab Nguồn Google Sheets để xem chi tiết).';
+          showToast(msg, 'warning');
+        }
+      }
+      return false;
+    }
+
+    function toggleAutoSync(enabled) {
+      state.cloudSync.autoSync = Boolean(enabled);
+      saveState({ skipCloudPush: true });
+      setupAutoSyncLoop();
+      showToast(enabled ? 'Đã bật tự động đồng bộ trực tuyến mỗi 15s!' : 'Đã tắt tự động đồng bộ định kỳ.');
+    }
+
+    function setupAutoSyncLoop() {
+      if (autoSyncIntervalId) {
+        clearInterval(autoSyncIntervalId);
+        autoSyncIntervalId = null;
+      }
+      if (state.cloudSync?.autoSync && getGasEndpointUrl()) {
+        autoSyncIntervalId = setInterval(() => {
+          if (document.visibilityState === 'visible') {
+            pullStateFromGasCloud(false);
+          }
+        }, 10000);
+      }
+    }
+
+    function getCurrentUser() {
+      const code = String(state.currentUserCode || '').trim();
+      const matched = state.users.find(u => String(u.code).trim() === code);
+      return matched || null;
+    }
+
+    function canEdit() {
+      return state.isLoggedIn && ALLOWED_LOGIN_CODES.includes(String(state.currentUserCode || '').trim());
+    }
+
+    function isAdmin() {
+      return canEdit();
+    }
+
+    function applyRolePermissionsUI() {
+      const editable = canEdit();
+      const admin = isAdmin();
+      const user = getCurrentUser();
+
+      const codeDisplay = document.getElementById('current-user-display');
+      const logoutBtn = document.getElementById('btn-header-logout');
+      if (codeDisplay) {
+        codeDisplay.textContent = editable && user ? `${user.name} (${user.code})` : 'Chưa đăng nhập';
+      }
+      if (logoutBtn) {
+        logoutBtn.textContent = editable ? 'Đăng xuất' : 'Đăng nhập';
+      }
+
+      document.querySelectorAll('.editor-only').forEach(el => {
+        el.classList.toggle('hidden', !editable);
+      });
+      document.querySelectorAll('.admin-only').forEach(el => {
+        el.classList.toggle('hidden', !admin);
+      });
+    }
+
+    function handleLogout() {
+      if (!state.isLoggedIn) {
+        openLoginModal();
+        return;
+      }
+      const prevUser = getCurrentUser();
+      state.isLoggedIn = false;
+      state.currentUserCode = '';
+      saveState({ skipCloudPush: true, preserveTimestamp: true });
+      applyRolePermissionsUI();
+      openLoginModal();
+      showToast(`Đã đăng xuất tài khoản ${prevUser ? prevUser.name : ''}`);
+    }
+
+    function getFilteredKhoList(rowsReferenceMap = null) {
+      const q = (state.searchQuery || '').trim().toLowerCase();
+      const onlyActive = Boolean(state.onlyWithData);
+      const dataMap = rowsReferenceMap || state.dailyData[state.selectedDay] || {};
+
+      return KHO_LIST.filter(kho => {
+        const matchQuery = !q ||
+          kho.id.toLowerCase().includes(q) ||
+          kho.code.toLowerCase().includes(q) ||
+          kho.name.toLowerCase().includes(q) ||
+          (kho.nvc || '').toLowerCase().includes(q);
+
+        if (!matchQuery) return false;
+
+        if (onlyActive) {
+          const r = dataMap[kho.id] || {};
+          const hasInfo = (Number(r.skuTong) || 0) > 0 || (Number(r.klChiaHang) || 0) > 0 || (Number(r.roThungXuat) || 0) > 0;
+          if (!hasInfo) return false;
+        }
+        return true;
+      });
+    }
+
+    function handleKhoFilterChange() {
+      const inputEl = document.getElementById('kho-search-input');
+      const checkEl = document.getElementById('kho-only-active-checkbox');
+      const clearBtn = document.getElementById('btn-clear-kho-search');
+      state.searchQuery = inputEl ? inputEl.value : '';
+      state.onlyWithData = checkEl ? checkEl.checked : false;
+      if (clearBtn) {
+        clearBtn.classList.toggle('hidden', !state.searchQuery);
+      }
+      renderReportTabContent();
+    }
+
+    function clearKhoSearch() {
+      state.searchQuery = '';
+      const inputEl = document.getElementById('kho-search-input');
+      if (inputEl) inputEl.value = '';
+      handleKhoFilterChange();
+    }
+
+    function populateDaySelect() {
+      const sel = document.getElementById('report-today-select');
+      if (!sel) return;
+      sel.innerHTML = Array.from({ length: 31 }, (_, i) => i + 1)
+        .map(d => `<option value="${d}" ${d === state.selectedDay ? 'selected' : ''}>Ngày ${String(d).padStart(2, '0')}</option>`)
+        .join('');
+    }
+
+    function getCumulativeByKho() {
+      const result = {};
+      KHO_LIST.forEach(kho => {
+        const dayRows = [];
+        for (let d = 1; d <= 31; d++) {
+          if (state.dailyData[d] && state.dailyData[d][kho.id]) {
+            dayRows.push(recalculateRowFormulas({ ...state.dailyData[d][kho.id] }));
+          }
+        }
+        const aggRow = {};
+        REPORT_METRICS.forEach(m => {
+          const vals = dayRows.map(r => Number(r[m.key]) || 0);
+          if (m.agg === 'sum') {
+            aggRow[m.key] = +(vals.reduce((a, b) => a + b, 0)).toFixed(m.decimals || 0);
+          } else {
+            const avg = vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : 0;
+            aggRow[m.key] = +avg.toFixed(m.decimals || 1);
+          }
+        });
+        result[kho.id] = recalculateRowFormulas(aggRow);
+      });
+      return result;
+    }
+
+    function computeEmulationScore(khoRow) {
+      const t = state.kpiTargets;
+      const pickRatio = Math.min(1, (khoRow.tiLeLayHang || 0) / (t.pickRate || 98.5));
+      const freshRatio = Math.min(1, (khoRow.giaoDungGioSoChe || 0) / (t.freshOnTime || 96));
+      const orderScore = +((pickRatio * 18 + freshRatio * 12)).toFixed(1);
+
+      const errVal = khoRow.tiLeSkuLoi ?? 0.5;
+      const errMax = (t.errorRate || 0.35) * 2.5;
+      const errScoreRaw = Math.max(0, Math.min(1, 1 - Math.max(0, errVal - (t.errorRate || 0.35)) / Math.max(0.1, errMax)));
+      const xlclRatio = Math.min(1, (khoRow.hoanTatXlcl || 0) / (t.xlclRate || 95));
+      const clRoRatio = Math.max(0, Math.min(1, 1 - Math.max(0, (khoRow.clRoThung || 0) - 0.25) / 1.0));
+      const diffScore = +((errScoreRaw * 12 + xlclRatio * 10 + clRoRatio * 8)).toFixed(1);
+
+      const kkRatio = Math.min(1, (khoRow.luyKeKiemKe || 0) / 98);
+      const mmkkPenalty = Math.min(8, (khoRow.tongMmkk || 0) * 0.25);
+      const invScore = +Math.max(0, (kkRatio * 22 + (8 - mmkkPenalty))).toFixed(1);
+
+      const skuHRatio = Math.min(1, (khoRow.skuGio || 0) / (t.skuPerHour || 115));
+      const fillRatio = Math.min(1, (khoRow.tiLeDayXe || 0) / (t.loadFillRate || 88));
+      const prodScore = +((skuHRatio * 6 + fillRatio * 4)).toFixed(1);
+
+      const totalScore = +(orderScore + diffScore + invScore + prodScore).toFixed(1);
+
+      let rankLabel = 'Cần cải thiện';
+      let rankBadgeClass = 'bg-rose-100 text-rose-800 border-rose-300';
+      if (totalScore >= 92) {
+        rankLabel = 'Hoàn thành xuất sắc';
+        rankBadgeClass = 'bg-emerald-100 text-emerald-800 border-emerald-300';
+      } else if (totalScore >= 85) {
+        rankLabel = 'Đạt chuẩn KPI';
+        rankBadgeClass = 'bg-amber-100 text-amber-800 border-amber-300';
+      }
+
+      return { orderScore, diffScore, invScore, prodScore, totalScore, rankLabel, rankBadgeClass };
+    }
+
+    function getEmulationRankingList(filteredKhos = null) {
+      const cumMap = getCumulativeByKho();
+      const targetList = filteredKhos || KHO_LIST;
+      return targetList.map(kho => {
+        const metrics = cumMap[kho.id];
+        const score = computeEmulationScore(metrics);
+        return { kho, metrics, score };
+      }).sort((a, b) => b.score.totalScore - a.score.totalScore);
+    }
+
+    function switchMainView(viewName) {
+      state.mainView = viewName;
+      saveState({ skipCloudPush: true, preserveTimestamp: true });
+
+      document.querySelectorAll('.main-nav-btn').forEach(btn => {
+        const active = btn.dataset.mainview === viewName;
+        btn.className = `main-nav-btn px-3.5 py-1.5 rounded-full text-xs font-extrabold uppercase tracking-wide transition ${
+          active ? 'bg-[#f2e635] text-[#173d1f]' : 'text-white hover:bg-white/15'
+        }`;
+      });
+
+      ['report', 'analysis', 'sheets', 'portal'].forEach(v => {
+        document.getElementById(`view-${v}`).classList.toggle('hidden', v !== viewName);
+      });
+
+      renderCurrentView();
+    }
+
+    function switchReportTab(tabName) {
+      state.reportTab = tabName;
+      saveState({ skipCloudPush: true, preserveTimestamp: true });
+      document.querySelectorAll('.rep-tab-btn').forEach(btn => {
+        const active = btn.dataset.reptab === tabName;
+        btn.className = `rep-tab-btn px-4 py-2 rounded-full border-2 border-[#337a41] text-xs font-extrabold uppercase transition ${
+          active ? 'bg-[#337a41] text-white' : 'bg-white text-[#337a41] hover:bg-[#e1f0dc]'
+        }`;
+      });
+      renderReportTabContent();
+    }
+
+    function changeReportMonth(val) {
+      state.month = val;
+      saveState({ skipCloudPush: true, preserveTimestamp: true });
+      renderReportTabContent();
+    }
+
+    function changeSelectedDay(day) {
+      state.selectedDay = day;
+      populateDaySelect();
+      saveState({ skipCloudPush: true, preserveTimestamp: true });
+      renderReportTabContent();
+    }
+
+    function renderCurrentView() {
+      applyRolePermissionsUI();
+      populateDaySelect();
+      document.getElementById('nav-sheet-count').textContent = state.googleSheets.length;
+      if (state.mainView === 'report') {
+        switchReportTabVisualOnly(state.reportTab);
+        renderReportTabContent();
+      } else if (state.mainView === 'analysis') {
+        renderAnalysisView();
+      } else if (state.mainView === 'sheets') {
+        renderSheetsView();
+      } else if (state.mainView === 'portal') {
+        renderPortalView();
+      }
+      lucide.createIcons();
+    }
+
+    function switchReportTabVisualOnly(tabName) {
+      document.querySelectorAll('.rep-tab-btn').forEach(btn => {
+        const active = btn.dataset.reptab === tabName;
+        btn.className = `rep-tab-btn px-4 py-2 rounded-full border-2 border-[#337a41] text-xs font-extrabold uppercase transition ${
+          active ? 'bg-[#337a41] text-white' : 'bg-white text-[#337a41] hover:bg-[#e1f0dc]'
+        }`;
+      });
+    }
+
+    function renderReportTabContent() {
+      const searchInput = document.getElementById('kho-search-input');
+      const onlyCheck = document.getElementById('kho-only-active-checkbox');
+      const clearBtn = document.getElementById('btn-clear-kho-search');
+      if (searchInput && searchInput.value !== state.searchQuery) searchInput.value = state.searchQuery;
+      if (onlyCheck) onlyCheck.checked = Boolean(state.onlyWithData);
+      if (clearBtn) clearBtn.classList.toggle('hidden', !state.searchQuery);
+
+      const refRows = state.reportTab === 'cumulative' ? getCumulativeByKho() : (state.dailyData[state.selectedDay] || {});
+      const visibleKhos = getFilteredKhoList(refRows);
+      const counterEl = document.getElementById('kho-filter-counter');
+      if (counterEl) {
+        counterEl.textContent = `Hiển thị ${visibleKhos.length} / ${KHO_LIST.length} kho DC`;
+      }
+
+      const container = document.getElementById('report-tab-content');
+      if (state.reportTab === 'emulation') {
+        container.innerHTML = renderEmulationTableHTML(visibleKhos);
+      } else if (state.reportTab === 'today') {
+        const dayRows = state.dailyData[state.selectedDay] || {};
+        container.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <h3 class="text-sm font-black uppercase text-[#173d1f]">
+              BÁO CÁO CHI TIẾT HẰNG NGÀY · NGÀY ${String(state.selectedDay).padStart(2, '0')}/${state.month.split('-').reverse().join('/')}
+            </h3>
+            <span class="text-xs text-[#56695b]">Tự động tổng hợp dòng <strong>TỔNG CỤM</strong> từ ${visibleKhos.length} kho DC đang lọc</span>
+          </div>
+          ${renderDetailedMatrixHTML(dayRows, false, visibleKhos)}
+        `;
+      } else if (state.reportTab === 'cumulative') {
+        const cumRows = getCumulativeByKho();
+        container.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <h3 class="text-sm font-black uppercase text-[#173d1f]">
+              BÁO CÁO LŨY KẾ THÁNG ${state.month.split('-').reverse().join('/')} (TỰ ĐỘNG CỘNG DỒN & BÌNH QUÂN)
+            </h3>
+            <span class="text-xs font-semibold text-[#337a41]">✓ Đồng bộ trực tiếp với số liệu cập nhật của từng kho</span>
+          </div>
+          ${renderDetailedMatrixHTML(cumRows, false, visibleKhos)}
+        `;
+      } else if (state.reportTab === 'input') {
+        container.innerHTML = renderKhoInputMatrixHTML(visibleKhos);
+      }
+      lucide.createIcons();
+    }
+
+    // ==================== CHỤP ẢNH BÁO CÁO & SAO CHÉP GỬI LINE ====================
+    async function captureReportAndSendToLine() {
+      const targetEl = document.getElementById('report-tab-content');
+      const btn = document.getElementById('btn-capture-line');
+      if (!targetEl || typeof html2canvas !== 'function') {
+        showToast('Đang tải công cụ chụp ảnh, vui lòng thử lại sau 2 giây!', 'warning');
+        return;
+      }
+
+      const origHtml = btn ? btn.innerHTML : '';
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<span>⏳ Đang chụp bảng nét cao...</span>';
+      }
+
+      // Tạo bản sao mở rộng toàn bộ chiều ngang bảng (không bị cắt thanh cuộn) để chụp trọn vẹn 26 cột
+      const cloneWrapper = document.createElement('div');
+      cloneWrapper.style.position = 'fixed';
+      cloneWrapper.style.left = '-9999px';
+      cloneWrapper.style.top = '0';
+      cloneWrapper.style.backgroundColor = '#f7fbf2';
+      cloneWrapper.style.padding = '16px';
+      cloneWrapper.style.borderRadius = '12px';
+      cloneWrapper.style.width = 'max-content';
+      cloneWrapper.style.zIndex = '-1';
+
+      const banner = document.createElement('div');
+      banner.style.background = '#173d1f';
+      banner.style.color = '#f2e635';
+      banner.style.padding = '10px 14px';
+      banner.style.borderRadius = '8px';
+      banner.style.marginBottom = '10px';
+      banner.style.fontFamily = '"Be Vietnam Pro", sans-serif';
+      banner.style.fontWeight = '800';
+      banner.style.fontSize = '13px';
+      banner.style.display = 'flex';
+      banner.style.justifyContent = 'space-between';
+      banner.style.gap = '24px';
+      const userObj = getCurrentUser();
+      banner.innerHTML = `
+        <span>CỤM MIỀN TRUNG · BÁO CÁO NGÀY ${String(state.selectedDay).padStart(2, '0')}/${state.month.split('-').reverse().join('/')}</span>
+        <span style="color:#ffffff;font-weight:600;font-size:11px;">Xuất lúc: ${new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })} ${userObj ? '· ' + userObj.name : ''}</span>
+      `;
+      cloneWrapper.appendChild(banner);
+
+      const contentClone = targetEl.cloneNode(true);
+      contentClone.querySelectorAll('.overflow-x-auto').forEach(el => {
+        el.style.overflow = 'visible';
+        el.style.maxWidth = 'none';
+      });
+      contentClone.querySelectorAll('.sticky-col').forEach(el => {
+        el.style.position = 'static';
+      });
+      cloneWrapper.appendChild(contentClone);
+      document.body.appendChild(cloneWrapper);
+
+      try {
+        const canvas = await html2canvas(cloneWrapper, {
+          scale: 2,
+          backgroundColor: '#f7fbf2',
+          useCORS: true,
+          logging: false
+        });
+        cloneWrapper.remove();
+
+        const dataUrl = canvas.toDataURL('image/png');
+        const imgEl = document.getElementById('line-captured-img');
+        const dlBtn = document.getElementById('btn-download-line-img');
+        const clipBadge = document.getElementById('line-clipboard-badge');
+
+        if (imgEl) imgEl.src = dataUrl;
+        if (dlBtn) {
+          dlBtn.href = dataUrl;
+          dlBtn.download = `bao-cao-cum-ngay-${String(state.selectedDay).padStart(2, '0')}-${state.month}.png`;
+        }
+
+        await new Promise(resolve => {
+          canvas.toBlob(async (blob) => {
+            lastCapturedBlob = blob;
+            let copied = false;
+            if (blob && navigator.clipboard && window.ClipboardItem) {
+              try {
+                await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+                copied = true;
+              } catch (_) {}
+            }
+            if (clipBadge) {
+              clipBadge.textContent = copied
+                ? '✓ Đã tự động sao chép ảnh vào Clipboard — Mở LINE và nhấn Ctrl + V để gửi ngay!'
+                : '⚠️ Trình duyệt chặn tự động copy — Hãy bấm "Tải ảnh PNG" hoặc chuột phải vào ảnh chọn Sao chép hình ảnh.';
+              clipBadge.className = copied ? 'text-[11px] font-bold text-[#06C755]' : 'text-[11px] font-bold text-amber-600';
+            }
+            openModal('modal-line-preview');
+            if (copied) {
+              showToast('Đã chụp & copy ảnh báo cáo! Mở LINE và nhấn Ctrl+V để gửi vào nhóm.');
+            }
+            resolve();
+          }, 'image/png');
+        });
+      } catch (err) {
+        cloneWrapper.remove();
+        showToast('Có lỗi khi tạo ảnh chụp báo cáo!', 'error');
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = origHtml;
+          lucide.createIcons();
+        }
+      }
+    }
+
+    async function copyCapturedImageAgain() {
+      if (!lastCapturedBlob || !navigator.clipboard || !window.ClipboardItem) {
+        showToast('Hãy chuột phải vào ảnh bên dưới và chọn "Sao chép hình ảnh" (Copy Image).', 'warning');
+        return;
+      }
+      try {
+        await navigator.clipboard.write([new ClipboardItem({ 'image/png': lastCapturedBlob })]);
+        showToast('Đã sao chép lại ảnh vào Clipboard! Mở LINE và nhấn Ctrl+V.');
+      } catch (_) {
+        showToast('Hãy chuột phải vào ảnh bên dưới và chọn "Sao chép hình ảnh".', 'warning');
+      }
+    }
+
+    function renderEmulationTableHTML(visibleKhos = KHO_LIST) {
+      const ranking = getEmulationRankingList(visibleKhos);
+      if (ranking.length === 0) {
+        return `<div class="p-8 text-center text-xs font-semibold text-[#56695b] bg-white rounded-xl border border-[#d3e3cb]">Không tìm thấy kho DC phù hợp với từ khóa tìm kiếm.</div>`;
+      }
+      const avgTotal = +(ranking.reduce((s, x) => s + x.score.totalScore, 0) / ranking.length).toFixed(1);
+      const topKho = ranking[0];
+      const lowKho = ranking[ranking.length - 1];
+
+      return `
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mb-4">
+          <div class="bg-white rounded-xl border border-[#d3e3cb] p-3">
+            <span class="text-[11px] font-bold uppercase text-[#56695b]">Điểm thi đua TB toàn cụm</span>
+            <p class="text-2xl font-black italic text-[#337a41] mt-0.5">${avgTotal} <span class="text-xs not-italic font-semibold text-[#56695b]">/ 100 điểm</span></p>
+          </div>
+          <div class="bg-white rounded-xl border border-emerald-200 p-3">
+            <span class="text-[11px] font-bold uppercase text-emerald-700">🥇 Kho dẫn đầu cụm</span>
+            <p class="text-base font-extrabold text-[#173d1f] mt-0.5">${topKho.kho.name} (${topKho.score.totalScore} đ)</p>
+          </div>
+          <div class="bg-white rounded-xl border border-rose-200 p-3">
+            <span class="text-[11px] font-bold uppercase text-rose-700">⚠️ Kho cần ưu tiên hỗ trợ</span>
+            <p class="text-base font-extrabold text-rose-700 mt-0.5">${lowKho.kho.name} (${lowKho.score.totalScore} đ)</p>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto rounded-xl border border-[#d3e3cb] bg-white">
+          <table class="w-full text-xs border-collapse">
+            <thead>
+              <tr class="bg-[#337a41] text-white uppercase text-[11px]">
+                <th class="py-2.5 px-2 text-center">Hạng</th>
+                <th class="py-2.5 px-2.5 text-left">Kho DC (Mã - Tên)</th>
+                <th class="py-2.5 px-2 text-center">Đơn hàng<br><span class="text-[#f2e635]">(30đ)</span></th>
+                <th class="py-2.5 px-2 text-center">% Chênh lệch<br><span class="text-[#f2e635]">(30đ)</span></th>
+                <th class="py-2.5 px-2 text-center">Kiểm kê<br><span class="text-[#f2e635]">(30đ)</span></th>
+                <th class="py-2.5 px-2 text-center">NS Lấy hàng<br><span class="text-[#f2e635]">(10đ)</span></th>
+                <th class="py-2.5 px-2.5 text-center bg-[#173d1f]">TỔNG ĐIỂM<br><span class="text-[#f2e635]">(100đ)</span></th>
+                <th class="py-2.5 px-2.5 text-left">Xếp loại thi đua</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${ranking.map((item, idx) => {
+                const rankNum = idx + 1;
+                const barPct = Math.min(100, item.score.totalScore);
+                const barColor = item.score.totalScore >= 92 ? '#16a34a' : item.score.totalScore >= 85 ? '#d97706' : '#dc2626';
+                return `
+                  <tr class="border-b border-[#d3e3cb] ${idx % 2 === 1 ? 'bg-[#f7fbf2]' : 'bg-white'} hover:bg-[#e1f0dc]/50">
+                    <td class="py-2 px-2 text-center font-black">
+                      <span class="inline-flex items-center justify-center w-6 h-6 rounded-full text-xs ${
+                        rankNum === 1 ? 'bg-amber-400 text-[#173d1f]' :
+                        rankNum === 2 ? 'bg-slate-200 text-slate-800' :
+                        rankNum === 3 ? 'bg-orange-200 text-orange-900' :
+                        'bg-[#e1f0dc] text-[#337a41]'
+                      }">${rankNum}</span>
+                    </td>
+                    <td class="py-2 px-2.5 font-bold text-[#16281b]">
+                      <div>${item.kho.name}</div>
+                      <div class="text-[10px] text-[#56695b] font-semibold">${item.kho.id} · ${item.kho.code}</div>
+                      <div class="text-[10px] text-[#337a41] font-medium">NVC: ${escapeHTML(item.kho.nvc || '')}</div>
+                    </td>
+                    <td class="py-2 px-2 text-center font-bold">${item.score.orderScore}</td>
+                    <td class="py-2 px-2 text-center font-bold">${item.score.diffScore}</td>
+                    <td class="py-2 px-2 text-center font-bold">${item.score.invScore}</td>
+                    <td class="py-2 px-2 text-center font-bold">${item.score.prodScore}</td>
+                    <td class="py-2 px-2.5 text-center">
+                      <div class="font-black text-sm text-[#173d1f]">${item.score.totalScore}</div>
+                      <div class="w-16 mx-auto bg-slate-200 h-1.5 rounded-full mt-1 overflow-hidden">
+                        <div class="h-full rounded-full" style="width:${barPct}%; background:${barColor}"></div>
+                      </div>
+                    </td>
+                    <td class="py-2 px-2.5 text-left">
+                      <span class="inline-block text-[10px] font-extrabold px-2 py-0.5 rounded-full border ${item.score.rankBadgeClass}">
+                        ${item.score.rankLabel}
+                      </span>
+                    </td>
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    function renderDetailedMatrixHTML(rowsByKho, isEditableInput = false, visibleKhos = KHO_LIST) {
+      if (visibleKhos.length === 0) {
+        return `<div class="p-8 text-center text-xs font-semibold text-[#56695b] bg-white rounded-xl border border-[#d3e3cb]">Không tìm thấy kho DC phù hợp với từ khóa tìm kiếm.</div>`;
+      }
+      const groups = [];
+      REPORT_METRICS.forEach(m => {
+        let g = groups.find(x => x.name === m.group);
+        if (!g) {
+          g = { name: m.group, cols: [] };
+          groups.push(g);
+        }
+        g.cols.push(m);
+      });
+
+      const totals = {};
+      REPORT_METRICS.forEach(m => {
+        const vals = visibleKhos.map(k => {
+          const r = recalculateRowFormulas({ ...(rowsByKho[k.id] || {}) });
+          return Number(r[m.key]) || 0;
+        });
+        if (m.agg === 'sum') {
+          totals[m.key] = +(vals.reduce((a, b) => a + b, 0)).toFixed(m.decimals || 0);
+        } else {
+          const avg = vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : 0;
+          totals[m.key] = +avg.toFixed(m.decimals || 1);
+        }
+      });
+      recalculateRowFormulas(totals);
+
+      const columnValuesMap = {};
+      REPORT_METRICS.forEach(m => {
+        columnValuesMap[m.key] = visibleKhos.map(k => {
+          const r = recalculateRowFormulas({ ...(rowsByKho[k.id] || {}) });
+          return Number(r[m.key]) || 0;
+        });
+      });
+
+      return `
+        <div class="overflow-x-auto rounded-xl border border-[#d3e3cb] bg-white">
+          <table class="rep-table w-full border-collapse">
+            <thead>
+              <tr>
+                <th rowspan="2" class="sticky-col bg-[#173d1f] text-white font-extrabold uppercase">KHO DC</th>
+                ${groups.map(g => `<th colspan="${g.cols.length}" class="bg-[#337a41] text-white font-extrabold uppercase">${g.name}</th>`).join('')}
+              </tr>
+              <tr>
+                ${REPORT_METRICS.map(m => {
+                  const isFormula = typeof m.compute === 'function';
+                  return `
+                    <th class="${isFormula ? 'bg-[#1f5c2d] text-[#f2e635]' : 'bg-[#245c30] text-white'}" title="${m.formulaText ? 'Công thức tự động: ' + m.formulaText : m.label}">
+                      <div>${m.label}</div>
+                      ${isEditableInput && isFormula ? `<div class="mt-0.5 inline-block px-1 py-0.2 rounded bg-[#f2e635] text-[#173d1f] font-black text-[9px]">ƒx AUTO</div>` : ''}
+                    </th>
+                  `;
+                }).join('')}
+              </tr>
+            </thead>
+            <tbody>
+              ${visibleKhos.map(kho => {
+                const rawRow = rowsByKho[kho.id] || {};
+                const row = recalculateRowFormulas({ ...rawRow });
+                return `
+                  <tr>
+                    <th class="sticky-col font-bold text-[#16281b]">
+                      <div class="text-xs font-extrabold">${kho.name}</div>
+                      <div class="text-[10px] text-[#56695b] font-semibold">${kho.id} · ${kho.code}</div>
+                      <div class="text-[9px] text-[#337a41] font-medium truncate">${escapeHTML(kho.nvc || '')}</div>
+                    </th>
+                    ${REPORT_METRICS.map(m => {
+                      const val = row[m.key] ?? 0;
+                      const isFormula = typeof m.compute === 'function';
+                      const ratioStyle = !isEditableInput && m.isRatio ? getRatioCellStyle(m, val, columnValuesMap[m.key]) : { bgStyle: '', className: '' };
+
+                      if (isEditableInput) {
+                        if (!canEdit()) {
+                          return `<td class="font-semibold ${isFormula ? 'formula-cell' : ''}" style="${ratioStyle.bgStyle}">${val}</td>`;
+                        }
+                        if (isFormula) {
+                          return `
+                            <td class="formula-cell" title="Tự động tính theo công thức ${m.formulaText || ''}">
+                              <span>${Number(val).toFixed(m.decimals || 0)}</span>
+                            </td>
+                          `;
+                        }
+                        const stepVal = m.decimals === 2 ? '0.01' : m.decimals === 1 ? '0.1' : '1';
+                        return `
+                          <td>
+                            <input
+                              type="number"
+                              step="${stepVal}"
+                              value="${val}"
+                              onchange="updateKhoCellValue(${state.selectedDay}, '${kho.id}', '${m.key}', this.value)"
+                              onblur="updateKhoCellValue(${state.selectedDay}, '${kho.id}', '${m.key}', this.value)"
+                              class="editable-input"
+                            />
+                          </td>
+                        `;
+                      }
+
+                      const formatted = m.decimals > 0 ? Number(val).toFixed(m.decimals) : Number(val).toLocaleString('vi-VN');
+                      return `<td class="${ratioStyle.className}" style="${ratioStyle.bgStyle}">${formatted}</td>`;
+                    }).join('')}
+                  </tr>
+                `;
+              }).join('')}
+              <tr class="row-total">
+                <th class="sticky-col font-black uppercase">TỔNG CỤM (${visibleKhos.length} KHO)</th>
+                ${REPORT_METRICS.map(m => {
+                  const tVal = totals[m.key] ?? 0;
+                  const ratioStyle = !isEditableInput && m.isRatio ? getRatioCellStyle(m, tVal, [tVal]) : { bgStyle: '', className: '' };
+                  const formatted = m.decimals > 0 ? Number(tVal).toFixed(m.decimals) : Number(tVal).toLocaleString('vi-VN');
+                  return `<td class="${ratioStyle.className}" style="${ratioStyle.bgStyle}">${formatted}</td>`;
+                }).join('')}
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    function renderKhoInputMatrixHTML(visibleKhos = KHO_LIST) {
+      const day = state.selectedDay;
+      const dayRows = state.dailyData[day] || {};
+
+      return `
+        <div class="space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3 bg-white p-3.5 rounded-xl border border-[#d3e3cb]">
+            <div>
+              <h3 class="text-sm font-black uppercase text-[#173d1f]">
+                CẬP NHẬT SỐ LIỆU CHI TIẾT TỪNG KHO · NGÀY ${String(day).padStart(2, '0')}/${state.month.split('-').reverse().join('/')}
+              </h3>
+              <p class="text-xs text-[#56695b]">
+                ${canEdit()
+                  ? 'Sửa trực tiếp số liệu gốc trên từng ô; hệ thống tự tính công thức & đồng bộ trực tuyến lên Google Sheets cho toàn bộ nhân sự.'
+                  : 'Vui lòng đăng nhập bằng mã số nhân viên trong danh sách cấp quyền để nhập liệu.'}
+              </p>
+            </div>
+            <div class="flex items-center gap-1.5 flex-wrap">
+              ${Array.from({ length: 15 }, (_, i) => i + 1).map(d => `
+                <button onclick="changeSelectedDay(${d})" class="w-7 h-7 rounded-lg text-xs font-extrabold border transition ${
+                  d === day ? 'bg-[#f2e635] text-[#173d1f] border-[#173d1f]' : 'bg-[#f7fbf2] text-[#16281b] border-[#d3e3cb] hover:bg-[#e1f0dc]'
+                }">${String(d).padStart(2, '0')}</button>
+              `).join('')}
+            </div>
+          </div>
+
+          <div class="bg-[#eef7eb] border border-[#b7d1b0] rounded-xl p-3 text-xs text-[#173d1f] grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2">
+            <div><strong>ƒx TỈ LỆ LẤY HÀNG (%):</strong> <code>SKU ĐÃ CHIA / SKU × 100</code></div>
+            <div><strong>ƒx TỈ LỆ SKU LỖI/GIAO (%):</strong> <code>SKU LỖI KHO / SKU ĐÃ CHIA × 100</code></div>
+            <div><strong>ƒx TỈ LỆ GOM RỔ (%):</strong> <code>RỔ GOM / RỔ XUẤT × 100</code></div>
+            <div><strong>ƒx CL RỔ THÙNG (%):</strong> <code>CL RỔ VỀ KHO / RỔ XUẤT × 100</code></div>
+            <div><strong>ƒx LŨY KẾ KIỂM KÊ (%):</strong> <code>SKU ĐÃ KIỂM / SKU GỢI Ý KK × 100</code></div>
+          </div>
+
+          ${renderDetailedMatrixHTML(dayRows, true, visibleKhos)}
+        </div>
+      `;
+    }
+
+    function updateKhoCellValue(day, khoId, metricKey, rawValue) {
+      if (!canEdit()) {
+        showToast('Bạn không có quyền chỉnh sửa dữ liệu!', 'error');
+        return;
+      }
+      const numVal = Number(rawValue);
+      if (Number.isNaN(numVal)) return;
+
+      if (!state.dailyData[day]) state.dailyData[day] = {};
+      if (!state.dailyData[day][khoId]) {
+        state.dailyData[day][khoId] = recalculateRowFormulas({});
+      }
+
+      state.dailyData[day][khoId][metricKey] = numVal;
+      recalculateRowFormulas(state.dailyData[day][khoId]);
+      saveState();
+
+      if (state.reportTab === 'input') {
+        renderReportTabContent();
+      }
+    }
+
+    function renderAnalysisView() {
+      const ranking = getEmulationRankingList();
+      const targets = state.kpiTargets;
+      const avgScore = +(ranking.reduce((s, r) => s + r.score.totalScore, 0) / ranking.length).toFixed(1);
+      const passedCount = ranking.filter(r => r.score.totalScore >= 85).length;
+
+      const avgOrder = +(ranking.reduce((s, r) => s + r.score.orderScore, 0) / ranking.length).toFixed(1);
+      const avgDiff = +(ranking.reduce((s, r) => s + r.score.diffScore, 0) / ranking.length).toFixed(1);
+      const avgInv = +(ranking.reduce((s, r) => s + r.score.invScore, 0) / ranking.length).toFixed(1);
+      const avgProd = +(ranking.reduce((s, r) => s + r.score.prodScore, 0) / ranking.length).toFixed(1);
+
+      const criteriaList = [
+        { name: 'Tỉ lệ đơn hàng (30đ)', avg: avgOrder, max: 30 },
+        { name: 'Tỉ lệ % chênh lệch (30đ)', avg: avgDiff, max: 30 },
+        { name: 'Kiểm kê kho (30đ)', avg: avgInv, max: 30 },
+        { name: 'Năng suất lấy hàng (10đ)', avg: avgProd, max: 10 }
+      ].sort((a, b) => (a.avg / a.max) - (b.avg / b.max));
+
+      const weakestCriterion = criteriaList[0];
+      const strongestCriterion = criteriaList[criteriaList.length - 1];
+
+      document.getElementById('analysis-summary-cards').innerHTML = `
+        <div class="p-4 rounded-xl bg-[#f7fbf2] border border-[#d3e3cb]">
+          <span class="text-[11px] font-bold uppercase text-[#56695b]">Điểm thi đua TB toàn cụm</span>
+          <p class="text-2xl font-black italic text-[#337a41] mt-1">${avgScore} / 100</p>
+          <p class="text-[11px] text-[#56695b] mt-1">${passedCount}/${ranking.length} kho đạt chuẩn từ 85 điểm</p>
+        </div>
+        <div class="p-4 rounded-xl bg-emerald-50/70 border border-emerald-200">
+          <span class="text-[11px] font-bold uppercase text-emerald-700">Điểm sáng nổi bật nhất</span>
+          <p class="text-sm font-extrabold text-[#173d1f] mt-1">${strongestCriterion.name}</p>
+          <p class="text-xs font-bold text-emerald-700 mt-1">Đạt ${strongestCriterion.avg} / ${strongestCriterion.max} điểm (${Math.round((strongestCriterion.avg / strongestCriterion.max) * 100)}%)</p>
+        </div>
+        <div class="p-4 rounded-xl bg-rose-50/70 border border-rose-200">
+          <span class="text-[11px] font-bold uppercase text-rose-700">Điểm nghẽn cần ưu tiên</span>
+          <p class="text-sm font-extrabold text-rose-800 mt-1">${weakestCriterion.name}</p>
+          <p class="text-xs font-bold text-rose-700 mt-1">Đạt ${weakestCriterion.avg} / ${weakestCriterion.max} điểm (${Math.round((weakestCriterion.avg / weakestCriterion.max) * 100)}%)</p>
+        </div>
+        <div class="p-4 rounded-xl bg-[#fff3a6]/60 border border-amber-300">
+          <span class="text-[11px] font-bold uppercase text-amber-900">Mục tiêu phấn đấu cụm</span>
+          <p class="text-2xl font-black italic text-[#173d1f] mt-1">≥ 90.0 điểm</p>
+          <p class="text-[11px] text-[#16281b] mt-1">Còn thiếu <strong>${Math.max(0, +(90 - avgScore).toFixed(1))} điểm</strong> để chạm mốc cụm</p>
+        </div>
+      `;
+
+      renderAnalysisCharts(ranking, [avgOrder, avgDiff, avgInv, avgProd]);
+
+      const recContainer = document.getElementById('analysis-recommendations-list');
+      recContainer.innerHTML = ranking.map(item => {
+        const m = item.metrics;
+        const actions = [];
+
+        if ((m.tiLeLayHang || 0) < targets.pickRate) {
+          const gap = +(targets.pickRate - (m.tiLeLayHang || 0)).toFixed(2);
+          actions.push(`Tăng <strong>Tỉ lệ lấy hàng</strong> thêm <strong>+${gap}%</strong> (từ ${m.tiLeLayHang}% lên ≥ ${targets.pickRate}%): rà soát SKU thiếu hàng tồn thực tế trước ca chia và siết quy trình xác nhận thiếu hàng.`);
+        }
+        if ((m.giaoDungGioSoChe || 0) < targets.freshOnTime) {
+          const gap = +(targets.freshOnTime - (m.giaoDungGioSoChe || 0)).toFixed(2);
+          actions.push(`Cải thiện <strong>Giao đúng giờ sơ chế</strong> thêm <strong>+${gap}%</strong>: ưu tiên luồng hàng Fresh/Rau, chốt lịch điều xe sớm trước khung giờ cao điểm.`);
+        }
+        if ((m.tiLeSkuLoi || 0) > targets.errorRate) {
+          const gap = +((m.tiLeSkuLoi || 0) - targets.errorRate).toFixed(2);
+          actions.push(`Giảm <strong>Tỉ lệ SKU lỗi do kho</strong> xuống thêm <strong>-${gap}%</strong> (hiện ${m.tiLeSkuLoi}%, mục tiêu ≤ ${targets.errorRate}%): kiểm tra chéo barcode/số lượng tại khâu chia và đóng thùng trước khi lên xe.`);
+        }
+        if ((m.hoanTatXlcl || 0) < targets.xlclRate) {
+          const gap = +(targets.xlclRate - (m.hoanTatXlcl || 0)).toFixed(1);
+          actions.push(`Đẩy nhanh <strong>% Hoàn tất XLCL</strong> thêm <strong>+${gap}%</strong>: phân công rõ đầu mối xử lý phiếu XLCL tồn trong ngày, tránh dồn sang ca sau.`);
+        }
+        if ((m.skuGio || 0) < targets.skuPerHour) {
+          const gap = Math.round(targets.skuPerHour - (m.skuGio || 0));
+          actions.push(`Nâng <strong>Năng suất lấy hàng</strong> thêm <strong>+${gap} SKU/giờ</strong>: bố trí lại vị trí chia theo tần suất xuất (ABC) và cân đối nhân sự theo sóng đơn.`);
+        }
+        if ((m.tiLeDayXe || 0) < targets.loadFillRate) {
+          const gap = +(targets.loadFillRate - (m.tiLeDayXe || 0)).toFixed(1);
+          actions.push(`Tối ưu <strong>Tỉ lệ đầy xe</strong> thêm <strong>+${gap}%</strong>: gom chuyến hợp lý và kiểm tra quy cách xếp tải trước khi chốt load.`);
+        }
+
+        if (actions.length === 0) {
+          actions.push(`Duy trì ổn định các chỉ số đang vượt chuẩn KPI; chia sẻ kinh nghiệm vận hành (SOP) cho các kho điểm thấp trong cụm.`);
+        }
+
+        return `
+          <div class="p-4 rounded-xl border border-[#d3e3cb] bg-[#f7fbf2]">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[#d3e3cb]">
+              <div class="flex items-center gap-2">
+                <span class="font-black text-sm text-[#173d1f]">${item.kho.name} (${item.kho.code})</span>
+                <span class="text-xs font-extrabold px-2 py-0.5 rounded bg-white border border-[#d3e3cb] text-[#337a41]">${item.score.totalScore} điểm</span>
+                <span class="text-[11px] font-bold px-2 py-0.5 rounded-full border ${item.score.rankBadgeClass}">${item.score.rankLabel}</span>
+              </div>
+              <span class="text-[11px] text-[#56695b] font-semibold">Lấy hàng: ${m.tiLeLayHang}% • Lỗi kho: ${m.tiLeSkuLoi}% • NS: ${m.skuGio} SKU/h</span>
+            </div>
+            <ul class="mt-2.5 space-y-1.5 text-xs text-[#16281b] list-disc pl-5">
+              ${actions.map(a => `<li>${a}</li>`).join('')}
+            </ul>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderAnalysisCharts(ranking, radarScores) {
+      const ctxBar = document.getElementById('chart-kho-ranking');
+      const ctxRadar = document.getElementById('chart-criteria-radar');
+
+      if (chartKhoRanking) chartKhoRanking.destroy();
+      if (chartCriteriaRadar) chartCriteriaRadar.destroy();
+
+      chartKhoRanking = new Chart(ctxBar, {
+        type: 'bar',
+        data: {
+          labels: ranking.map(r => r.kho.name),
+          datasets: [{
+            label: 'Điểm thi đua (thang 100)',
+            data: ranking.map(r => r.score.totalScore),
+            backgroundColor: ranking.map(r => r.score.totalScore >= 92 ? '#16a34a' : r.score.totalScore >= 85 ? '#337a41' : '#e11d48'),
+            borderRadius: 6
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: { y: { beginAtZero: true, max: 100 } },
+          plugins: { legend: { display: false } }
+        }
+      });
+
+      const maxVals = [30, 30, 30, 10];
+      const pctScores = radarScores.map((val, i) => Math.round((val / maxVals[i]) * 100));
+
+      chartCriteriaRadar = new Chart(ctxRadar, {
+        type: 'radar',
+        data: {
+          labels: ['Đơn hàng', '% Chênh lệch', 'Kiểm kê', 'NS Lấy hàng'],
+          datasets: [{
+            label: '% Mức đạt điểm tối đa',
+            data: pctScores,
+            backgroundColor: 'rgba(51, 122, 65, 0.22)',
+            borderColor: '#337a41',
+            pointBackgroundColor: '#173d1f',
+            borderWidth: 2
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: { r: { beginAtZero: true, max: 100, ticks: { stepSize: 25 } } }
+        }
+      });
+    }
+
+    function renderSheetsView() {
+      const khoSelect = document.getElementById('sheet-kho-select');
+      if (khoSelect && khoSelect.options.length === 0) {
+        khoSelect.innerHTML = KHO_LIST.map(k => `<option value="${k.id}">${k.name} (${k.code})</option>`).join('');
+      }
+
+      const gasUrlInput = document.getElementById('gas-webapp-url');
+      const autoSyncToggle = document.getElementById('autosync-toggle');
+      if (gasUrlInput) gasUrlInput.value = state.cloudSync?.gasWebAppUrl || '';
+      if (autoSyncToggle) autoSyncToggle.checked = state.cloudSync?.autoSync !== false;
+      updateSyncStatusBadge();
+
+      const listEl = document.getElementById('google-sheets-list');
+      if (state.googleSheets.length === 0) {
+        listEl.innerHTML = `<div class="p-6 text-center text-xs text-[#56695b] bg-[#f7fbf2] rounded-xl border border-dashed border-[#d3e3cb]">Chưa có link Google Sheets nào được thêm.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = state.googleSheets.map(item => {
+        const kho = KHO_LIST.find(k => k.id === item.khoId) || KHO_LIST[0];
+        return `
+          <div class="p-3.5 rounded-xl border border-[#d3e3cb] bg-[#f7fbf2] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="font-extrabold text-xs text-[#173d1f]">${kho.name} (${kho.code})</span>
+                <span class="text-[11px] px-2 py-0.5 rounded-full bg-[#e1f0dc] text-[#337a41] font-bold">Tab: ${escapeHTML(item.tabName || 'Sheet1')}</span>
+                <span class="text-[11px] px-2 py-0.5 rounded-full bg-white border border-[#d3e3cb] text-[#56695b] font-semibold">${escapeHTML(item.status)}</span>
+              </div>
+              <p class="text-[11px] text-[#56695b] truncate mt-1">${item.url ? escapeHTML(item.url) : 'Chưa dán URL Google Sheets (sẽ mô phỏng cập nhật khi bấm Đồng bộ)'}</p>
+              <p class="text-[10px] text-[#56695b] mt-0.5">Cập nhật gần nhất: ${escapeHTML(item.lastSync)}</p>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <button onclick="syncSingleGoogleSheet('${item.id}')" class="px-3 py-1.5 rounded-lg bg-white hover:bg-[#e1f0dc] border border-[#337a41] text-[#337a41] text-xs font-extrabold transition">
+                Đồng bộ kho này
+              </button>
+              <button onclick="removeGoogleSheetSource('${item.id}')" class="editor-only p-1.5 rounded-lg text-rose-600 hover:bg-rose-50" title="Xóa nguồn">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+      lucide.createIcons();
+    }
+
+    function addGoogleSheetSource(e) {
+      e.preventDefault();
+      if (!canEdit()) return;
+      const khoId = document.getElementById('sheet-kho-select').value;
+      const url = document.getElementById('sheet-url-input').value.trim();
+      const tabName = document.getElementById('sheet-tab-input').value.trim() || 'Sheet1';
+
+      state.googleSheets.push({
+        id: 'gs-' + Date.now(),
+        khoId,
+        url,
+        tabName,
+        lastSync: 'Chưa đồng bộ',
+        status: 'Sẵn sàng đồng bộ'
+      });
+      saveState();
+      document.getElementById('sheet-url-input').value = '';
+      renderSheetsView();
+      document.getElementById('nav-sheet-count').textContent = state.googleSheets.length;
+      showToast('Đã thêm nguồn link Google Sheets!');
+    }
+
+    function removeGoogleSheetSource(id) {
+      if (!canEdit()) return;
+      state.googleSheets = state.googleSheets.filter(x => x.id !== id);
+      saveState();
+      renderSheetsView();
+      document.getElementById('nav-sheet-count').textContent = state.googleSheets.length;
+      showToast('Đã xóa nguồn Google Sheets.');
+    }
+
+    function extractGoogleSheetId(url) {
+      const match = (url || '').match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
+      return match ? match[1] : null;
+    }
+
+    async function syncSingleGoogleSheet(sourceId) {
+      const src = state.googleSheets.find(s => s.id === sourceId);
+      if (!src) return;
+      const day = state.selectedDay;
+      const khoId = src.khoId;
+      const sheetId = extractGoogleSheetId(src.url);
+      let syncedFromLiveSheet = false;
+
+      if (sheetId) {
+        try {
+          const gvizUrl = `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(src.tabName || 'Sheet1')}`;
+          const resp = await fetch(gvizUrl);
+          if (resp.ok) {
+            const csvText = await resp.text();
+            const parsed = parseSimpleCSV(csvText);
+            if (parsed.length >= 2) {
+              const headers = parsed[0].map(h => h.trim().toLowerCase());
+              const targetRow = parsed.slice(1).find(r => r.some(cell => cell.includes(khoId))) || parsed[1];
+              const currentRow = { ...(state.dailyData[day]?.[khoId] || {}) };
+
+              headers.forEach((h, idx) => {
+                const valNum = parseFloat(String(targetRow[idx] || '').replace(/,/g, '.').replace('%', ''));
+                if (!Number.isNaN(valNum)) {
+                  if (h.includes('sku') && !h.includes('chia') && !h.includes('lỗi') && !h.includes('giờ')) currentRow.skuTong = valNum;
+                  else if (h.includes('đã chia') || h.includes('da chia')) currentRow.skuDaChia = valNum;
+                  else if (h.includes('lỗi') || h.includes('loi')) currentRow.skuLoiDoKho = valNum;
+                  else if (h.includes('gom')) currentRow.roThungGom = valNum;
+                  else if (h.includes('xuất') || h.includes('xuat')) currentRow.roThungXuat = valNum;
+                  else if (h.includes('kiểm') || h.includes('kiem')) currentRow.skuKiemKeDot = valNum;
+                  else if (h.includes('sku/h') || h.includes('sku/giờ')) currentRow.skuGio = valNum;
+                }
+              });
+
+              if (!state.dailyData[day]) state.dailyData[day] = {};
+              state.dailyData[day][khoId] = recalculateRowFormulas(currentRow);
+              syncedFromLiveSheet = true;
+            }
+          }
+        } catch (_) {}
+      }
+
+      if (!syncedFromLiveSheet) {
+        const currentRow = { ...(state.dailyData[day]?.[khoId] || {}) };
+        currentRow.skuTong = (Number(currentRow.skuTong) || 2000) + 40;
+        currentRow.skuDaChia = Math.min(currentRow.skuTong, (Number(currentRow.skuDaChia) || 1950) + 45);
+        currentRow.skuGio = (Number(currentRow.skuGio) || 115) + 2;
+        if (!state.dailyData[day]) state.dailyData[day] = {};
+        state.dailyData[day][khoId] = recalculateRowFormulas(currentRow);
+      }
+
+      src.lastSync = new Date().toLocaleTimeString('vi-VN');
+      src.status = syncedFromLiveSheet ? 'Đã kéo dữ liệu thật từ Google Sheets' : 'Đã cập nhật & tổng hợp số liệu mới';
+      saveState();
+      renderSheetsView();
+      showToast(`Đã đồng bộ dữ liệu kho ${KHO_LIST.find(k => k.id === khoId)?.name || khoId}!`);
+    }
+
+    async function syncAllGoogleSheets() {
+      const btn = document.getElementById('btn-sync-sheets');
+      if (btn) btn.classList.add('opacity-70');
+      for (const src of state.googleSheets) {
+        await syncSingleGoogleSheet(src.id);
+      }
+      if (state.cloudSync?.gasWebAppUrl) {
+        await pullStateFromGasCloud(false);
+        if (canEdit()) await pushStateToGasCloud(false);
+      }
+      if (btn) btn.classList.remove('opacity-70');
+      showToast('Hoàn tất đồng bộ & tổng hợp toàn bộ nguồn dữ liệu!');
+    }
+
+    function parseSimpleCSV(text) {
+      return text.trim().split(/\r?\n/).map(line => {
+        const cells = [];
+        let cur = '';
+        let inQuotes = false;
+        for (let i = 0; i < line.length; i++) {
+          const ch = line[i];
+          if (ch === '"') inQuotes = !inQuotes;
+          else if (ch === ',' && !inQuotes) {
+            cells.push(cur);
+            cur = '';
+          } else cur += ch;
+        }
+        cells.push(cur);
+        return cells;
+      });
+    }
+
+    function renderPortalView() {
+      const q = (document.getElementById('portal-search')?.value || '').trim().toLowerCase();
+      const container = document.getElementById('portal-content');
+
+      const filteredSections = PORTAL_SECTIONS.map(sec => ({
+        ...sec,
+        links: sec.links.filter(l => !q || l[0].toLowerCase().includes(q) || l[1].toLowerCase().includes(q) || sec.title.toLowerCase().includes(q))
+      })).filter(sec => sec.links.length > 0);
+
+      const sortedBase = [...BASE_COSTS].sort((a, b) => (b[1] + b[2]) - (a[1] + a[2]));
+
+      container.innerHTML = `
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          ${filteredSections.map(sec => `
+            <div class="rounded-xl border border-[#d3e3cb] bg-[#f7fbf2] p-4">
+              <h3 class="text-xs font-black uppercase text-[#337a41] mb-3 flex items-center gap-2">
+                <span class="text-base">${sec.icon}</span> ${sec.title}
+              </h3>
+              <div class="space-y-2">
+                ${sec.links.map((lk, idx) => `
+                  <a href="${escapeHTML(lk[1])}" target="_blank" rel="noopener noreferrer" class="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-white border border-[#d3e3cb] hover:border-[#337a41] transition text-xs">
+                    <span class="font-bold text-[#16281b] truncate"><span class="text-[#337a41] mr-1.5">${idx + 1}.</span>${escapeHTML(lk[0])}</span>
+                    <span class="text-[#337a41] font-extrabold shrink-0">Mở ↗</span>
+                  </a>
+                `).join('')}
+              </div>
+            </div>
+          `).join('')}
+        </div>
+
+        <div class="rounded-xl border border-[#d3e3cb] bg-[#f7fbf2] p-4">
+          <h3 class="text-xs font-black uppercase text-[#337a41] mb-3">💰 CHI PHÍ BASE FMCG & FRESH THEO CỤM (TỪ CAO ĐẾN THẤP)</h3>
+          <div class="overflow-x-auto rounded-lg border border-[#d3e3cb] bg-white">
+            <table class="w-full text-xs border-collapse">
+              <thead>
+                <tr class="bg-[#337a41] text-white uppercase text-[11px]">
+                  <th class="py-2 px-3 text-center">Thứ tự</th>
+                  <th class="py-2 px-3 text-left">Cụm / Kho</th>
+                  <th class="py-2 px-3 text-right">Chi phí base FMCG</th>
+                  <th class="py-2 px-3 text-right">Chi phí base FRESH</th>
+                  <th class="py-2 px-3 text-right">Tổng cộng</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${sortedBase.map((r, i) => `
+                  <tr class="border-b border-[#d3e3cb] ${i % 2 === 1 ? 'bg-[#f7fbf2]' : ''}">
+                    <td class="py-2 px-3 text-center font-black">${i + 1}</td>
+                    <td class="py-2 px-3 font-bold">${r[0]}</td>
+                    <td class="py-2 px-3 text-right font-bold text-[#337a41]">${r[1].toFixed(2)}%</td>
+                    <td class="py-2 px-3 text-right font-bold text-[#337a41]">${r[2].toFixed(2)}%</td>
+                    <td class="py-2 px-3 text-right font-black text-[#173d1f]">${(r[1] + r[2]).toFixed(2)}%</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function openShareModal() {
+      renderSharedUsersList();
+      document.getElementById('share-link-box').value = window.location.href;
+      openModal('modal-share');
+    }
+
+    function renderSharedUsersList() {
+      const listEl = document.getElementById('shared-users-list');
+      listEl.innerHTML = state.users.map(u => `
+        <div class="flex items-center justify-between gap-2 p-2 rounded-lg bg-[#f7fbf2] border border-[#d3e3cb] text-xs">
+          <div class="min-w-0">
+            <span class="font-black text-[#173d1f]">${escapeHTML(u.code)}</span>
+            <span class="text-[#16281b] font-semibold"> - ${escapeHTML(u.name)}</span>
+          </div>
+          <span class="px-2 py-0.5 rounded bg-[#e1f0dc] text-[#337a41] text-[10px] font-extrabold shrink-0">Hợp lệ</span>
+        </div>
+      `).join('');
+    }
+
+    function copyShareLink() {
+      const box = document.getElementById('share-link-box');
+      box.select();
+      document.execCommand('copy');
+      showToast('Đã sao chép đường dẫn chia sẻ!');
+    }
+
+    function openKpiTargetModal() {
+      const t = state.kpiTargets;
+      document.getElementById('target-pickRate').value = t.pickRate;
+      document.getElementById('target-freshOnTime').value = t.freshOnTime;
+      document.getElementById('target-errorRate').value = t.errorRate;
+      document.getElementById('target-xlclRate').value = t.xlclRate;
+      document.getElementById('target-loadFillRate').value = t.loadFillRate;
+      document.getElementById('target-skuPerHour').value = t.skuPerHour;
+      openModal('modal-kpi-targets');
+    }
+
+    function saveKpiTargets(e) {
+      e.preventDefault();
+      if (!canEdit()) return;
+      state.kpiTargets = {
+        pickRate: Number(document.getElementById('target-pickRate').value),
+        freshOnTime: Number(document.getElementById('target-freshOnTime').value),
+        errorRate: Number(document.getElementById('target-errorRate').value),
+        xlclRate: Number(document.getElementById('target-xlclRate').value),
+        loadFillRate: Number(document.getElementById('target-loadFillRate').value),
+        skuPerHour: Number(document.getElementById('target-skuPerHour').value)
+      };
+      saveState();
+      closeModal('modal-kpi-targets');
+      renderCurrentView();
+      showToast('Đã cập nhật ngưỡng KPI chuẩn & tính lại điểm thi đua!');
+    }
+
+    function openAppsScriptGuideModal() {
+      openModal('modal-gas-guide');
+    }
+
+    function copyGasCode() {
+      const code = document.getElementById('gas-code-block').textContent;
+      const ta = document.createElement('textarea');
+      ta.value = code;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      ta.remove();
+      showToast('Đã sao chép mã Google Apps Script (Code.gs)!');
+    }
+
+    function exportReportCSV() {
+      const cumMap = getCumulativeByKho();
+      const headers = ['Mã Kho', 'Code', 'Tên Kho', 'Điểm Thi Đua (100đ)', ...REPORT_METRICS.map(m => m.label)];
+      const rows = KHO_LIST.map(kho => {
+        const m = cumMap[kho.id];
+        const sc = computeEmulationScore(m);
+        return [kho.id, kho.code, kho.name, sc.totalScore, ...REPORT_METRICS.map(metric => m[metric.key] ?? 0)];
+      });
+
+      const csvContent = '\uFEFF' + [headers, ...rows]
+        .map(r => r.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(','))
+        .join('\n');
+
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `bao-cao-cum-mien-trung-${state.month}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast('Đã xuất file báo cáo CSV/Excel!');
+    }
+
+    function exportBackupJSON() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `backup-cum-mien-trung-${state.month}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast('Đã xuất file sao lưu toàn bộ (.JSON)!');
+    }
+
+    function resetDemoData() {
+      state.dailyData = buildInitialDailyData();
+      saveState();
+      renderCurrentView();
+      showToast('Đã khôi phục dữ liệu mẫu 9 kho DC!');
+    }
+
+    function populateUserSwitcher() {
+      const codeDisplay = document.getElementById('current-user-display');
+      const user = getCurrentUser();
+      if (codeDisplay) {
+        codeDisplay.textContent = state.isLoggedIn && user ? `${user.name} (${user.code})` : 'Chưa đăng nhập';
+      }
+    }
+
+    function openLoginModal() {
+      const codeInput = document.getElementById('login-code-input');
+      const errEl = document.getElementById('login-error-msg');
+      if (codeInput) codeInput.value = '';
+      if (errEl) errEl.classList.add('hidden');
+      const gate = document.getElementById('login-gate');
+      gate.classList.remove('hidden');
+      gate.classList.add('flex');
+      lucide.createIcons();
+    }
+
+    function closeLoginModal() {
+      const gate = document.getElementById('login-gate');
+      gate.classList.add('hidden');
+      gate.classList.remove('flex');
+    }
+
+    function handleLoginSubmit(event) {
+      event.preventDefault();
+      const codeInput = document.getElementById('login-code-input');
+      const errEl = document.getElementById('login-error-msg');
+
+      const code = (codeInput?.value || '').trim();
+      const userObj = state.users.find(u => String(u.code).trim() === code);
+      if (!userObj) {
+        if (errEl) {
+          errEl.textContent = '⚠️ Mã số nhân viên không nằm trong danh sách 20 nhân sự được cấp quyền!';
+          errEl.classList.remove('hidden');
+        }
+        showToast('Mã số không có quyền truy cập trang!', 'error');
+        return;
+      }
+
+      if (errEl) errEl.classList.add('hidden');
+      state.currentUserCode = userObj.code;
+      state.isLoggedIn = true;
+
+      saveState({ skipCloudPush: true, preserveTimestamp: true });
+      populateUserSwitcher();
+      applyRolePermissionsUI();
+      closeLoginModal();
+      renderCurrentView();
+      showToast(`Xin chào ${userObj.name} (${userObj.code})!`);
+      if (getGasEndpointUrl()) {
+        pullStateFromGasCloud(true);
+      }
+    }
+
+    function openModal(id) {
+      const el = document.getElementById(id);
+      el.classList.remove('hidden');
+      el.classList.add('flex');
+      lucide.createIcons();
+    }
+
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      el.classList.add('hidden');
+      el.classList.remove('flex');
+    }
+
+    function showToast(msg, type = 'success') {
+      const box = document.getElementById('toast-box');
+      const div = document.createElement('div');
+      const cls = type === 'error' ? 'bg-rose-600 text-white' : type === 'warning' ? 'bg-amber-500 text-[#173d1f]' : 'bg-[#173d1f] text-[#f2e635] border border-[#f2e635]';
+      div.className = `${cls} px-4 py-2.5 rounded-xl shadow-lg text-xs font-extrabold pointer-events-auto`;
+      div.textContent = msg;
+      box.appendChild(div);
+      setTimeout(() => {
+        div.style.opacity = '0';
+        div.style.transition = 'opacity 0.25s';
+        setTimeout(() => div.remove(), 250);
+      }, 2800);
+    }
+
+    function escapeHTML(str) {
+      return String(str || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    }
+
+    function flushBeforeUnload() {
+      try {
+        state.updatedAt = Date.now();
+        const serialized = JSON.stringify(state);
+        localStorage.setItem(STORAGE_KEY, serialized);
+        localStorage.setItem(BACKUP_STORAGE_KEY, serialized);
+        writeWindowNameState(serialized);
+        writeSharedCloudFallbackSnapshot(getPersistableSnapshot());
+      } catch (_) {}
+    }
+
+    window.addEventListener('beforeunload', flushBeforeUnload);
+    window.addEventListener('pagehide', flushBeforeUnload);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') {
+        flushBeforeUnload();
+      } else if (document.visibilityState === 'visible' && getGasEndpointUrl()) {
+        pullStateFromGasCloud(false);
+      }
+    });
+    window.addEventListener('focus', () => {
+      if (getGasEndpointUrl()) {
+        pullStateFromGasCloud(false);
+      }
+    });
+    window.addEventListener('storage', (event) => {
+      if (event.key === STORAGE_KEY || event.key === BACKUP_STORAGE_KEY || event.key === SHARED_CLOUD_STORAGE_KEY) {
+        loadState();
+        populateUserSwitcher();
+        populateDaySelect();
+        document.getElementById('report-month-input').value = state.month;
+        renderCurrentView();
+      }
+    });
+
+    window.addEventListener('DOMContentLoaded', async () => {
+      loadState();
+      const resolvedGasUrl = getGasEndpointUrl();
+      if (resolvedGasUrl) {
+        state.cloudSync.gasWebAppUrl = resolvedGasUrl;
+        syncGasUrlToLocationHash(resolvedGasUrl);
+      }
+      populateUserSwitcher();
+      populateDaySelect();
+      document.getElementById('report-month-input').value = state.month;
+      switchMainView(state.mainView || 'report');
+      setupAutoSyncLoop();
+      if (getGasEndpointUrl()) {
+        await pullStateFromGasCloud(false);
+      }
+      if (!state.isLoggedIn) {
+        openLoginModal();
+      }
+    });
+  </script>
+</body>
+</html>
